@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640" role="img" aria-label="贫困证明示例占位图">
+  <rect width="480" height="640" fill="#f5f7fa"/>
+  <rect x="24" y="24" width="432" height="592" rx="12" fill="#ffffff" stroke="#d7dde8" stroke-width="2"/>
+  <text x="240" y="112" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="30" fill="#3f4a5a">贫困证明</text>
+  <text x="240" y="150" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="18" fill="#8f9bb0">（示例占位图）</text>
+  <g fill="#e4e9f2">
+    <rect x="70" y="200" width="340" height="10" rx="5"/>
+    <rect x="70" y="228" width="300" height="10" rx="5"/>
+    <rect x="70" y="256" width="330" height="10" rx="5"/>
+    <rect x="70" y="284" width="260" height="10" rx="5"/>
+    <rect x="70" y="340" width="340" height="10" rx="5"/>
+    <rect x="70" y="368" width="290" height="10" rx="5"/>
+    <rect x="70" y="396" width="320" height="10" rx="5"/>
+  </g>
+  <circle cx="330" cy="500" r="58" fill="none" stroke="#e6b8b8" stroke-width="4" stroke-dasharray="6 6"/>
+  <text x="330" y="508" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#c9a3a3">示例公章</text>
+  <text x="240" y="588" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#a3aec0">毕业设计演示数据 · 非真实材料</text>
+</svg>

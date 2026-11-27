@@ -170,6 +170,7 @@
 import { onMounted, reactive, ref } from "vue";
 import { ElMessage } from "element-plus";
 import VideoAPI, { type VideoItem, type VideoQueryParams } from "@/api/video";
+import { mediaUrl } from "@/utils/media";
 
 defineOptions({ name: "VideoAudit" });
 
@@ -189,16 +190,6 @@ const previewVisible = ref(false);
 const auditVisible = ref(false);
 const currentVideo = ref<VideoItem>();
 const auditForm = reactive({ auditStatus: 1, auditRemark: "" });
-
-/**
- * 后端返回的是 /api/v1/media 或 /api/v1/files/local 这类相对地址，
- * 管理端开发环境走 /dev-api 前缀代理，需要补上环境变量里的前缀。
- */
-function mediaUrl(url?: string) {
-  if (!url) return "";
-  if (url.startsWith("http") || url.startsWith("blob:") || url.startsWith("data:")) return url;
-  return `${import.meta.env.VITE_APP_BASE_API}${url}`;
-}
 
 function formatDuration(seconds?: number) {
   const total = Math.max(0, Math.floor(Number(seconds) || 0));

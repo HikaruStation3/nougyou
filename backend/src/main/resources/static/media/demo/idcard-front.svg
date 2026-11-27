@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" role="img" aria-label="身份证正面示例占位图">
+  <rect width="640" height="400" fill="#f5f7fa"/>
+  <rect x="24" y="24" width="592" height="352" rx="16" fill="#ffffff" stroke="#d7dde8" stroke-width="2"/>
+  <rect x="40" y="40" width="560" height="320" rx="12" fill="none" stroke="#c8d2e0" stroke-width="2" stroke-dasharray="10 8"/>
+  <g fill="#9aa7ba">
+    <circle cx="200" cy="170" r="46"/>
+    <path d="M120 300c0-44 36-80 80-80s80 36 80 80z"/>
+  </g>
+  <text x="330" y="160" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="30" fill="#3f4a5a">身份证正面</text>
+  <text x="330" y="205" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="24" fill="#7a879b">（示例占位图）</text>
+  <text x="330" y="255" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" fill="#a3aec0">毕业设计演示数据 · 非真实证件</text>
+  <rect x="330" y="285" width="180" height="10" rx="5" fill="#e4e9f2"/>
+  <rect x="330" y="308" width="130" height="10" rx="5" fill="#e4e9f2"/>
+</svg>

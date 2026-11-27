@@ -183,6 +183,7 @@ import {
   VideoCamera,
 } from "@element-plus/icons-vue";
 import FileAPI, { type FileBizType, type FileInfo } from "@/api/file";
+import { mediaUrl } from "@/utils/media";
 
 defineOptions({ name: "FileUpload" });
 
@@ -310,12 +311,6 @@ function isImage(file: FileInfo) {
 
 function isVideo(file: FileInfo) {
   return (file.contentType || "").startsWith("video/");
-}
-
-function mediaUrl(url?: string) {
-  if (!url) return "";
-  if (url.startsWith("http") || url.startsWith("blob:") || url.startsWith("data:")) return url;
-  return `${import.meta.env.VITE_APP_BASE_API}${url}`;
 }
 
 function formatSize(size?: number) {

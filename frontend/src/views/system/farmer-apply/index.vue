@@ -110,30 +110,23 @@
           {{ currentApply.applyDesc || "-" }}
         </el-descriptions-item>
         <el-descriptions-item label="证件材料" :span="2">
-          <template v-if="materials.length">
-            <el-link
-              v-for="item in materials"
-              :key="item.url"
-              :href="item.url"
-              target="_blank"
-              type="primary"
-              class="mr-3"
-            >
-              {{ item.label }}
-            </el-link>
-          </template>
-          <span v-else>-</span>
+          <FilePreviewList :files="materials" />
         </el-descriptions-item>
       </el-descriptions>
     </el-dialog>
 
-    <el-dialog v-model="auditVisible" title="审核入驻申请" width="560px" top="8vh">
+    <el-dialog v-model="auditVisible" title="审核入驻申请" width="620px" top="8vh">
       <el-descriptions v-if="currentApply" :column="2" border size="small" class="mb-4">
         <el-descriptions-item label="申请人">{{ currentApply.realName }}</el-descriptions-item>
         <el-descriptions-item label="所属村">{{ currentApply.village }}</el-descriptions-item>
         <el-descriptions-item label="贫困属性">{{ currentApply.povertyLevel || "-" }}</el-descriptions-item>
         <el-descriptions-item label="家庭人口">{{ currentApply.householdNum ?? "-" }}</el-descriptions-item>
       </el-descriptions>
+
+      <div v-if="currentApply" class="mb-4">
+        <div class="mb-2 text-sm text-[--el-text-color-regular]">证件材料（点击缩略图可放大）</div>
+        <FilePreviewList :files="materials" />
+      </div>
 
       <el-form label-width="90px">
         <el-form-item label="审核结果" required>
@@ -169,6 +162,7 @@ import FarmerApplyAPI, {
   type FarmerApplyItem,
   type FarmerApplyQueryParams,
 } from "@/api/farmer";
+import FilePreviewList from "@/components/FilePreviewList/index.vue";
 
 defineOptions({ name: "FarmerApply" });
 

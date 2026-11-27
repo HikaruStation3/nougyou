@@ -96,7 +96,7 @@
             :key="item.id"
             :class="['msg', isMine(item) ? 'mine' : 'peer']"
           >
-            <el-avatar :size="32" :src="item.senderAvatar || undefined" :icon="avatarIcon(item)" />
+            <el-avatar :size="32" :src="mediaUrl(item.senderAvatar) || undefined" :icon="avatarIcon(item)" />
             <div class="msg-main">
               <div class="msg-meta">
                 <span class="sender">{{ item.senderName }}</span>
@@ -203,6 +203,7 @@ import ConsultAPI, {
   type ServiceTargetType,
 } from "@/api/consult";
 import { hasPerm } from "@/utils/auth";
+import { mediaUrl } from "@/utils/media";
 import { useUserStore } from "@/stores/user";
 
 const userStore = useUserStore();

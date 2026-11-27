@@ -123,7 +123,7 @@
             :key="item.id"
             :class="['msg', item.senderRole === 'admin' ? 'mine' : 'peer']"
           >
-            <el-avatar :size="32" :src="item.senderAvatar || undefined" :icon="roleIcon(item)" />
+            <el-avatar :size="32" :src="mediaUrl(item.senderAvatar) || undefined" :icon="roleIcon(item)" />
             <div class="msg-main">
               <div class="msg-meta">
                 <span class="sender">{{ item.senderName }}</span>
@@ -210,6 +210,7 @@ import ConsultAPI, {
   type ServiceSessionStatus,
   type ServiceTargetType,
 } from "@/api/consult";
+import { mediaUrl } from "@/utils/media";
 
 const sessions = ref<ConsultSession[]>([]);
 const active = ref<ConsultSession | null>(null);

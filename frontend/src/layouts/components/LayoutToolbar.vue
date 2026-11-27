@@ -34,7 +34,7 @@
         <div class="user-profile">
           <div style="width: 28px; height: 28px; overflow: hidden; border-radius: 50%">
             <img
-              :src="userStore.userInfo.avatar"
+              :src="mediaUrl(userStore.userInfo.avatar)"
               class="user-profile__avatar"
               style="width: 100%; height: 100%; object-fit: cover; object-position: center"
             />
@@ -62,6 +62,7 @@ import { useRoute, useRouter } from "vue-router";
 import { defaults } from "@/settings";
 import { DeviceEnum, SidebarColor, ThemeMode, LayoutMode } from "@/enums/settings";
 import { useAppStore, useSettingsStore, useUserStore } from "@/stores";
+import { mediaUrl } from "@/utils/media";
 
 // 导入子组件
 import CommandPalette from "@/components/CommandPalette/index.vue";

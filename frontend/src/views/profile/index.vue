@@ -7,8 +7,8 @@
           <!-- 用户信息卡片 -->
           <el-card class="user-card">
             <div class="user-info">
-              <div class="avatar-wrapper">
-                <el-avatar :src="userStore.userInfo.avatar" :size="100" />
+              <div v-loading="uploading" class="avatar-wrapper">
+                <el-avatar :src="avatarUrl" :size="100" />
                 <el-button
                   type="info"
                   class="avatar-edit-btn"
@@ -371,6 +371,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import FileAPI from "@/api/file";
 import { useUserStoreHook } from "@/stores";
 import { redirectToLogin } from "@/utils/auth";
+import { mediaUrl } from "@/utils/media";
 
 import {
   Camera,
@@ -389,6 +390,10 @@ import {
 const userStore = useUserStoreHook();
 
 const userProfile = ref<UserProfileDetail>({});
+
+// 头像地址：后端返回的是相对路径（/api/v1/files/local/...），必须补上接口前缀，
+// 否则浏览器请求会落到前端 SPA 首页（返回 index.html），图片解码失败，看起来就是"没反应"
+const avatarUrl = computed(() => mediaUrl(userStore.userInfo.avatar || userProfile.value.avatar));
 
 const enum DialogType {
   ACCOUNT = "account",
@@ -669,20 +674,40 @@ const handleCancel = () => {
 };
 
 const fileInput = ref<HTMLInputElement | null>(null);
+const uploading = ref(false);
 
 const triggerFileUpload = () => {
+  if (uploading.value) return;
   fileInput.value?.click();
 };
+
+/** 头像上限与后端 FileBizType.AVATAR 保持一致：5MB、jpg/jpeg/png */
+const AVATAR_MAX_SIZE = 5 * 1024 * 1024;
 
 const handleFileChange = async (event: Event) => {
   const target = event.target as HTMLInputElement;
   const file = target.files ? target.files[0] : null;
-  if (file) {
+  // 清空 value，否则再次选择同一个文件不会触发 change 事件
+  target.value = "";
+  if (!file) return;
+  if (!/^image\/(jpeg|png|jpg)$/i.test(file.type)) {
+    ElMessage.warning("头像仅支持 jpg、jpeg、png 格式");
+    return;
+  }
+  if (file.size > AVATAR_MAX_SIZE) {
+    ElMessage.warning("头像大小不能超过 5MB");
+    return;
+  }
+  uploading.value = true;
+  try {
     const data = await FileAPI.uploadWithBizType(file, "avatar");
-    await UserAPI.updateProfile({
-      avatar: data.url,
-    });
+    await UserAPI.updateProfile({ avatar: data.url });
+    // 本地立即回显，避免依赖重新拉取接口
     userStore.userInfo.avatar = data.url;
+    userProfile.value.avatar = data.url;
+    ElMessage.success("头像已更新");
+  } finally {
+    uploading.value = false;
   }
 };
 

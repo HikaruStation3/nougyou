@@ -12,6 +12,11 @@ export function mediaUrl(url?: string | null): string {
   if (/^(https?:)?\/\//i.test(url) || url.startsWith("blob:") || url.startsWith("data:")) {
     return url;
   }
+  // 只有后端接口返回的文件（/api/...）需要补接口前缀；
+  // 前端 public 下的静态资源（如种子头像 /img/avatar/a1.png）要原样返回，否则会 404
+  if (!url.startsWith("/api/")) {
+    return url;
+  }
   return `${import.meta.env.VITE_APP_BASE_API}${url}`;
 }
 

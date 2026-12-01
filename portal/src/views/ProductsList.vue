@@ -149,14 +149,29 @@
                     >￥{{ money(item.originalPrice) }}</span
                   >
                 </div>
-                <el-button
-                  type="primary"
-                  size="small"
-                  round
-                  @click.stop="handleAddToCart(item)"
-                >
-                  加入购物车
-                </el-button>
+                <div class="footer-actions">
+                  <el-tooltip
+                    v-if="item.farmerId"
+                    content="联系商家客服"
+                    placement="top"
+                  >
+                    <el-button
+                      circle
+                      size="small"
+                      plain
+                      :icon="ChatDotRound"
+                      @click.stop="handleConsult(item)"
+                    />
+                  </el-tooltip>
+                  <el-button
+                    type="primary"
+                    size="small"
+                    round
+                    @click.stop="handleAddToCart(item)"
+                  >
+                    加入购物车
+                  </el-button>
+                </div>
               </div>
               <div class="stock-line">
                 库存 {{ item.stock ?? 0 }} {{ item.unit || "件" }} · 已售
@@ -187,7 +202,7 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
-import { LocationFilled, Shop } from "@element-plus/icons-vue";
+import { ChatDotRound, LocationFilled, Shop } from "@element-plus/icons-vue";
 import { getCategories, getProducts } from "../api/product";
 import { addToCart } from "../api/cart";
 import { notifyCartChanged } from "../utils/cartBus";
@@ -290,6 +305,23 @@ async function handleAddToCart(item) {
   await addToCart({ productId: item.id, quantity: 1 });
   notifyCartChanged();
   ElMessage.success("已加入购物车");
+}
+
+/** 卡片上直接联系该商品所属商家，带上商品 ID 让会话有上下文 */
+function handleConsult(item) {
+  if (!item.farmerId) {
+    ElMessage.warning("该商品暂未关联商家，无法发起咨询");
+    return;
+  }
+  if (!store.isLoggedIn()) {
+    ElMessage.warning("登录后即可咨询商家");
+    router.push({ name: "login", query: { redirect: "/products" } });
+    return;
+  }
+  router.push({
+    path: "/consult",
+    query: { targetType: 2, targetId: item.farmerId, productId: item.id },
+  });
 }
 
 function goDetail(id) {
@@ -471,6 +503,13 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .price-box {

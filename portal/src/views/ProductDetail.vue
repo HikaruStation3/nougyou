@@ -91,6 +91,14 @@
               >
                 立即购买
               </el-button>
+              <el-button
+                v-if="canConsultShop"
+                plain
+                :icon="ChatDotRound"
+                @click="handleConsultShop"
+              >
+                联系商家客服
+              </el-button>
             </div>
             <div v-if="offShelf" class="stock-warn">
               该商品已下架，恢复上架后即可购买
@@ -136,7 +144,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
-import { ArrowLeft, ShoppingCart } from "@element-plus/icons-vue";
+import { ArrowLeft, ChatDotRound, ShoppingCart } from "@element-plus/icons-vue";
 import { getProduct } from "../api/product";
 import { addToCart } from "../api/cart";
 import { notifyCartChanged } from "../utils/cartBus";
@@ -164,6 +172,43 @@ const maxQuantity = computed(() => {
 
 /** 商品被商家下架后，详情页仍可访问，但禁止购买 */
 const offShelf = computed(() => product.value?.shelfStatus === 0);
+
+/**
+ * 能否联系商家客服：
+ * 1. 商品必须关联了农户商家（后端联系商家会话要求 targetId）；
+ * 2. 商家本人浏览自己的商品时不需要咨询自己。
+ */
+const canConsultShop = computed(() => {
+  const farmerId = product.value?.farmerId;
+  if (!farmerId) return false;
+  const myId = store.state.user?.userId;
+  return myId == null || String(myId) !== String(farmerId);
+});
+
+/** 带上商家 ID 与商品 ID 跳到我的咨询，由咨询页自动建会话并补全商品上下文 */
+function handleConsultShop() {
+  const farmerId = product.value?.farmerId;
+  if (!farmerId) {
+    ElMessage.warning("该商品暂未关联商家，无法发起咨询");
+    return;
+  }
+  if (!store.isLoggedIn()) {
+    ElMessage.warning("登录后即可咨询商家");
+    router.push({
+      name: "login",
+      query: { redirect: `/products/${route.params.id}` },
+    });
+    return;
+  }
+  router.push({
+    path: "/consult",
+    query: {
+      targetType: 2,
+      targetId: farmerId,
+      productId: product.value.id,
+    },
+  });
+}
 
 async function loadDetail() {
   loading.value = true;
@@ -215,7 +260,13 @@ async function handleBuyNow() {
   });
 }
 
-onMounted(loadDetail);
+onMounted(async () => {
+  await loadDetail();
+  // 已登录但缓存里没有用户信息时补拉一次，用于判断是否是商家本人
+  if (store.isLoggedIn() && !store.state.user) {
+    store.loadUser().catch(() => {});
+  }
+});
 </script>
 
 <style scoped>

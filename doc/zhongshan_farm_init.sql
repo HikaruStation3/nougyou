@@ -1091,6 +1091,19 @@ JOIN `sys_permission` p ON p.`code` IN (
 )
 WHERE r.`code` = 'BUYER';
 
+/* ------------------ 25. 商家作为买家的订单与售后权限（FR-006 / FR-008） ------------------
+   入驻审核通过后账号由 BUYER 升级为 FARMER（单角色模型）。商家仍需能购买其他店铺商品，
+   否则「我的订单」与「支付订单」会因缺少 order:list / order:pay 而 403。
+   与后端 DataInitializer 的 FARMER_PERMISSION_CODES 保持一致。 */
+INSERT IGNORE INTO `sys_role_permission` (`role_id`,`permission_id`)
+SELECT r.`id`, p.`id`
+FROM `sys_role` r
+JOIN `sys_permission` p ON p.`code` IN (
+  'order:list','order:pay','order:cancel','order:confirm',
+  'afterSale:add','afterSale:list'
+)
+WHERE r.`code` = 'FARMER';
+
 /* =================================================================
    初始化完成
    -----------------------------------------------------------------

@@ -157,8 +157,11 @@ public class DataInitializer implements ApplicationRunner {
             "product:list", "product:detail", "product:my",
             "product:add", "product:edit", "product:shelf", "product:delete",
             "order:detail", "order:farmerList", "order:ship",
-            // 售后：本店待办处理（FR-019）
+            // 商家同时也是买家：入驻升级后仍要能查看/支付/取消/确认自己的订单
+            "order:list", "order:pay", "order:cancel", "order:confirm",
+            // 售后：本店待办处理（FR-019）+ 作为买家发起与查询自己的售后
             "afterSale:farmerList", "afterSale:handle", "afterSale:detail",
+            "afterSale:add", "afterSale:list",
             "entrust:add", "entrust:list", "entrust:detail", "entrust:confirm",
             "entrust:terminate", "entrust:stat", "entrust:settlement",
             "dashboard:view",

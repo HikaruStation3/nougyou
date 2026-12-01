@@ -1,41 +1,53 @@
 <!-- 单图上传组件 -->
 <template>
-  <el-upload
-    class="single-upload"
-    list-type="picture-card"
-    :show-file-list="false"
-    :accept="props.accept"
-    :before-upload="handleBeforeUpload"
-    :http-request="handleUpload"
-    :on-success="onSuccess"
-    :on-error="onError"
-  >
-    <template #default>
-      <template v-if="modelValue">
-        <el-image
-          class="single-upload__image"
-          :src="modelValue"
-          :preview-src-list="[modelValue]"
-          @click.stop="handlePreview"
-        />
-        <el-icon class="single-upload__delete-btn" @click.stop="handleDelete">
-          <CircleCloseFilled />
-        </el-icon>
+  <div class="single-upload-wrapper">
+    <el-upload
+      class="single-upload"
+      list-type="picture-card"
+      :show-file-list="false"
+      :accept="props.accept"
+      :disabled="uploading !== null"
+      :before-upload="handleBeforeUpload"
+      :http-request="handleUpload"
+      :on-success="onSuccess"
+      :on-error="onError"
+    >
+      <template #default>
+        <template v-if="modelValue">
+          <el-image
+            class="single-upload__image"
+            :src="modelValue"
+            :preview-src-list="[modelValue]"
+            @click.stop="handlePreview"
+          />
+          <el-icon class="single-upload__delete-btn" @click.stop="handleDelete">
+            <CircleCloseFilled />
+          </el-icon>
+        </template>
+        <template v-else>
+          <el-icon>
+            <Plus />
+          </el-icon>
+        </template>
       </template>
-      <template v-else>
-        <el-icon>
-          <Plus />
-        </el-icon>
-      </template>
-    </template>
-  </el-upload>
+    </el-upload>
+    <div v-if="uploading !== null" class="single-upload__progress">上传中 {{ uploading }}%</div>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { UploadRawFile, UploadRequestOptions } from "element-plus";
-import FileAPI, { type FileInfo } from "@/api/file";
+import FileAPI, { type FileBizType, type FileInfo } from "@/api/file";
 
 const props = defineProps({
+  /**
+   * 上传业务类型：指定后走 POST /files/upload，按业务分类落到 MinIO 对应目录；
+   * 不指定则沿用旧接口 POST /files（按 product / video 归档）。
+   */
+  bizType: {
+    type: String as PropType<FileBizType>,
+    default: undefined,
+  },
   /**
    * 请求携带的额外参数
    */
@@ -87,6 +99,9 @@ const modelValue = defineModel("modelValue", {
   default: () => "",
 });
 
+/** 上传进度百分比；null 表示当前没有上传 */
+const uploading = ref<number | null>(null);
+
 /**
  * 限制用户上传文件的格式和大小
  */
@@ -128,6 +143,20 @@ function handleUpload(options: UploadRequestOptions) {
   return new Promise((resolve, reject) => {
     const file = options.file;
 
+    // 指定了业务类型：走 API-113，由后端按 bizType 决定目录与校验规则
+    if (props.bizType) {
+      uploading.value = 0;
+      FileAPI.uploadWithBizType(file, props.bizType, (percent) => {
+        uploading.value = percent;
+      })
+        .then((data) => resolve(data))
+        .catch((error) => {
+          uploading.value = null;
+          reject(error);
+        });
+      return;
+    }
+
     const formData = new FormData();
     formData.append(props.name, file);
 
@@ -166,6 +195,7 @@ function handleDelete() {
  * @param fileInfo 上传成功后的文件信息
  */
 const onSuccess = (fileInfo: FileInfo) => {
+  uploading.value = null;
   ElMessage.success("上传成功");
   // 私有文件返回的 url 是短期签名，库表/表单要存持久引用 path
   modelValue.value = fileInfo.path || fileInfo.url;
@@ -175,12 +205,31 @@ const onSuccess = (fileInfo: FileInfo) => {
  * 上传失败回调
  */
 const onError = (error: any) => {
+  uploading.value = null;
   console.log("onError");
-  ElMessage.error("上传失败: " + error.message);
+  ElMessage.error("上传失败: " + (error?.message || "请稍后重试"));
 };
 </script>
 
 <style scoped lang="scss">
+.single-upload-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.single-upload__progress {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: #fff;
+  white-space: nowrap;
+  background: rgb(0 0 0 / 55%);
+  border-radius: 10px;
+  transform: translateX(-50%);
+}
+
 :deep(.el-upload--picture-card) {
   position: relative;
   width: v-bind("props.style.width ?? '150px'");

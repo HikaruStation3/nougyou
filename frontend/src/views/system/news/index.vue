@@ -188,8 +188,21 @@
           </el-col>
         </el-row>
 
-        <el-form-item label="封面地址" prop="cover">
-          <el-input v-model="formData.cover" placeholder="选填，如 /img/news/n1.jpg" clearable />
+        <el-form-item label="封面图片" prop="cover">
+          <div class="cover-upload">
+            <SingleImageUpload
+              v-model="formData.cover"
+              biz-type="news"
+              accept=".jpg,.jpeg,.png"
+              :max-file-size="5"
+              :style="{ width: '148px', height: '148px' }"
+            />
+            <div class="cover-upload__tip">
+              <p>选填。支持 jpg / jpeg / png，单张不超过 5MB，建议 16:9 横图。</p>
+              <p>点击方块选择图片，上传成功即存入对象存储（MinIO），门户资讯列表直接展示该图。</p>
+              <p v-if="formData.cover" class="cover-upload__path">当前：{{ formData.cover }}</p>
+            </div>
+          </div>
         </el-form-item>
 
         <el-form-item label="摘要" prop="summary">
@@ -440,3 +453,30 @@ onMounted(() => {
   handleQuery();
 });
 </script>
+
+<style scoped lang="scss">
+.cover-upload {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+
+  &__tip {
+    padding-top: 4px;
+    font-size: 12px;
+    line-height: 1.9;
+    color: var(--el-text-color-secondary);
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__path {
+    max-width: 420px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+</style>
+

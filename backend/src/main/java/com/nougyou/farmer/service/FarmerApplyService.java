@@ -10,6 +10,7 @@ import com.nougyou.farmer.dto.FarmerApplyQuery;
 import com.nougyou.farmer.dto.FarmerApplyVO;
 import com.nougyou.farmer.entity.FarmerApply;
 import com.nougyou.farmer.mapper.FarmerApplyMapper;
+import com.nougyou.file.service.MinioFileService;
 import com.nougyou.system.entity.SysRole;
 import com.nougyou.system.entity.SysUser;
 import com.nougyou.system.mapper.SysRoleMapper;
@@ -40,6 +41,7 @@ public class FarmerApplyService {
     private final FarmerApplyMapper applyMapper;
     private final SysUserMapper userMapper;
     private final SysRoleMapper roleMapper;
+    private final MinioFileService fileService;
 
     /**
      * 买家提交入驻申请，已有待审核申请或已是农户商家时不允许重复提交。
@@ -211,9 +213,9 @@ public class FarmerApplyService {
                 .povertyLevel(apply.getPovertyLevel())
                 .householdNum(apply.getHouseholdNum())
                 .mainProduct(apply.getMainProduct())
-                .idCardFront(apply.getIdCardFront())
-                .idCardBack(apply.getIdCardBack())
-                .povertyProof(apply.getPovertyProof())
+                .idCardFront(fileService.toAccessibleUrl(apply.getIdCardFront()))
+                .idCardBack(fileService.toAccessibleUrl(apply.getIdCardBack()))
+                .povertyProof(fileService.toAccessibleUrl(apply.getPovertyProof()))
                 .applyDesc(apply.getApplyDesc())
                 .auditStatus(apply.getAuditStatus())
                 .auditStatusText(statusText(apply.getAuditStatus()))

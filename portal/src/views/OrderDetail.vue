@@ -189,7 +189,7 @@
           />
         </el-form-item>
         <el-form-item label="凭证图片">
-          <MultiImageUpload v-model="applyForm.images" :limit="9" biz-type="proof" />
+          <MultiImageUpload v-model="applyForm.images" :limit="9" biz-type="product" />
         </el-form-item>
       </el-form>
       <template #footer>

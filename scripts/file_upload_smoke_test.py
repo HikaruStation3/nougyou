@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""文件上传模块（API-113）冒烟测试。
+"""文件上传模块（API-113）冒烟测试 —— 双桶版本。
 
 覆盖：
-  1. 买家上传贫困证明 / 身份证（FR-013 需要的 bizType）
-  2. 业务类型必填、取值非法、格式非法、图片超过 5MB
-  3. 短视频 6MB 可通过（证明按类型分别限额），mp4 不能当商品图
-  4. 商家上传头像、管理员上传商品图
-  5. 未登录 401；买家无 file:delete 权限删除 403
-  6. 旧版 POST /api/v1/files 兼容，并按扩展名归档到 video / product
-  7. 上传后地址可直接访问，管理员删除后地址失效
+  1. 公开桶：商品图 / 头像 / 短视频返回固定直链，匿名可访问
+  2. 私有桶：身份证 / 贫困证明返回 /api/v1/files/secure/... 持久引用 + 短期签名地址
+  3. 私有对象去掉签名后匿名访问必须 403；未登录访问 secure 路径必须 401
+  4. 业务类型必填、取值非法、格式非法、图片超过 5MB
+  5. 短视频 6MB 可通过，mp4 不能当商品图
+  6. 未登录上传 401；买家无 file:delete 权限删除 403
+  7. 旧版 POST /api/v1/files 兼容，并按扩展名归档到 video / product
+  8. 管理员按持久引用删除后，签名地址失效
+
+前置条件：MinIO 已在 9000 端口运行，后端已重启加载双桶配置。
 
 用法：
   python scripts/file_upload_smoke_test.py --base http://localhost:8081
@@ -24,6 +27,7 @@ import re
 import struct
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 import zlib
@@ -34,7 +38,11 @@ RESULTS = []
 
 
 def request(method, path, token=None, body=None, content_type=None):
-    req = urllib.request.Request(BASE + path, data=body, method=method)
+    if path.startswith("http"):
+        url = path
+    else:
+        url = BASE + path
+    req = urllib.request.Request(url, data=body, method=method)
     if token:
         req.add_header("Authorization", "Bearer " + token)
     if content_type:
@@ -71,8 +79,8 @@ def multipart(fields, filename, content, content_type):
     head = "".join(lines)
     head += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; "
              f"filename=\"{filename}\"\r\nContent-Type: {content_type}\r\n\r\n")
-    body = head.encode("utf-8") + content + f"\r\n--{boundary}--\r\n".encode("utf-8")
-    return body, f"multipart/form-data; boundary={boundary}"
+    payload = head.encode("utf-8") + content + f"\r\n--{boundary}--\r\n".encode("utf-8")
+    return payload, f"multipart/form-data; boundary={boundary}"
 
 
 def upload(token, filename, content, content_type, biz_type=None, path="/api/v1/files/upload"):
@@ -112,6 +120,11 @@ def make_mp4(size):
     return b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" + os.urandom(size)
 
 
+def strip_signature(url):
+    """去掉预签名参数，得到对象直链。"""
+    return urllib.parse.urlsplit(url)._replace(query="").geturl()
+
+
 def check(name, condition, detail=""):
     RESULTS.append((name, bool(condition), detail))
     flag = "PASS" if condition else "FAIL"
@@ -141,35 +154,64 @@ def main():
 
     created = []
 
-    # 1. 买家上传贫困证明与身份证
+    # 1. 私有桶：贫困证明、身份证
     status, data = upload(buyer, "poverty.png", small_png, "image/png", "proof")
-    proof_url = (data.get("data") or {}).get("url")
+    proof = data.get("data") or {}
+    proof_path = proof.get("path")
     if check("买家上传贫困证明", status == 200 and data.get("code") == "00000",
              f"{status} {data.get('msg')}"):
-        created.append(proof_url)
-        info = data["data"]
-        check("贫困证明归档到 proof 目录",
-              re.match(r"^/api/v1/files/local/proof/\d{4}/\d{2}/[0-9a-f-]+\.png$",
-                       proof_url or "") is not None, proof_url or "")
-        check("UploadVO 字段完整",
-              info.get("name") == "poverty.png" and info.get("size") == len(small_png)
-              and info.get("contentType") == "image/png",
-              f"name={info.get('name')} size={info.get('size')} type={info.get('contentType')}")
+        created.append(proof_path)
+        check("贫困证明返回私有引用",
+              re.match(r"^/api/v1/files/secure/proof/\d{4}/\d{2}/[0-9a-f-]+\.png$",
+                       proof_path or "") is not None, proof_path or "")
+        check("私有文件标记 privateFile=true", proof.get("privateFile") is True,
+              str(proof.get("privateFile")))
+        check("私有文件返回签名地址",
+              str(proof.get("url", "")).startswith("http") and "X-Amz-Signature" in str(proof.get("url")),
+              str(proof.get("url"))[:80])
 
     status, data = upload(buyer, "idcard.png", small_png, "image/png", "idcard")
-    idcard_url = (data.get("data") or {}).get("url")
+    idcard = data.get("data") or {}
+    idcard_path = idcard.get("path")
     if check("买家上传身份证", status == 200 and data.get("code") == "00000",
              f"{status} {data.get('msg')}"):
-        created.append(idcard_url)
-        check("身份证归档到 idcard 目录", "/files/local/idcard/" in (idcard_url or ""), idcard_url or "")
+        created.append(idcard_path)
+        check("身份证返回私有引用", "/api/v1/files/secure/idcard/" in (idcard_path or ""),
+              idcard_path or "")
 
-    # 2. 上传后的地址可直接访问
-    if proof_url:
-        status, raw, headers = request("GET", proof_url)
-        check("上传地址匿名可访问", status == 200 and len(raw) == len(small_png),
-              f"{status} {len(raw)}B {headers.get('Content-Type', '')}")
+    # 2. 私有访问控制
+    if proof.get("url"):
+        status, raw, _ = request("GET", proof["url"])
+        check("签名地址可访问", status == 200 and len(raw) == len(small_png),
+              f"{status} {len(raw)}B")
+        status, _, _ = request("GET", strip_signature(proof["url"]))
+        check("去掉签名后匿名访问 403", status == 403, str(status))
+    if proof_path:
+        status, _, _ = request("GET", proof_path)
+        check("未登录访问 secure 路径 401", status == 401, str(status))
 
-    # 3. 参数与类型校验
+    # 3. 公开桶
+    status, data = upload(admin, "product.png", small_png, "image/png", "product")
+    product = data.get("data") or {}
+    product_path = product.get("path")
+    if check("管理员上传商品图", status == 200 and data.get("code") == "00000",
+             f"{status} {data.get('msg')}"):
+        created.append(product_path)
+        check("商品图返回公开直链", "/nougyou/product/" in (product_path or ""), product_path or "")
+        check("公开文件 path 与 url 相同", product_path == product.get("url"),
+              f"path={product_path} url={product.get('url')}")
+        status, raw, _ = request("GET", product_path)
+        check("公开直链匿名可访问", status == 200 and len(raw) == len(small_png), str(status))
+
+    status, data = upload(farmer, "avatar.png", small_png, "image/png", "avatar")
+    if check("商家上传头像", status == 200 and data.get("code") == "00000",
+             f"{status} {data.get('msg')}"):
+        avatar = data["data"]
+        created.append(avatar.get("path"))
+        check("头像归档到公开桶 avatar 目录", "/nougyou/avatar/" in (avatar.get("path") or ""),
+              avatar.get("path") or "")
+
+    # 4. 参数与类型校验
     status, data = upload(buyer, "poverty.png", small_png, "image/png", None)
     check("bizType 必填", status == 200 and data.get("code") == "A0400", data.get("msg", ""))
 
@@ -185,36 +227,24 @@ def main():
     status, data = upload(buyer, "clip.mp4", mp4_6m, "video/mp4", "product")
     check("mp4 不能当商品图", status == 200 and data.get("code") == "A0400", data.get("msg", ""))
 
-    # 4. 短视频 6MB 可以通过（证明按业务类型区分限额）
+    # 5. 短视频 6MB 可以通过
     status, data = upload(buyer, "clip.mp4", mp4_6m, "video/mp4", "video")
-    video_url = (data.get("data") or {}).get("url")
+    video = data.get("data") or {}
     if check("买家上传 6MB 短视频", status == 200 and data.get("code") == "00000",
              f"{status} {data.get('msg')}"):
-        created.append(video_url)
-        check("短视频归档到 video 目录", "/files/local/video/" in (video_url or ""), video_url or "")
-        check("短视频 MIME 为 video/mp4",
-              (data.get("data") or {}).get("contentType") == "video/mp4",
-              str((data.get("data") or {}).get("contentType")))
-
-    # 5. 商家 / 管理员
-    status, data = upload(farmer, "avatar.png", small_png, "image/png", "avatar")
-    if check("商家上传头像", status == 200 and data.get("code") == "00000",
-             f"{status} {data.get('msg')}"):
-        created.append((data.get("data") or {}).get("url"))
-        check("头像归档到 avatar 目录", "/files/local/avatar/" in (data["data"]["url"] or ""),
-              data["data"]["url"])
-
-    status, data = upload(admin, "product.png", small_png, "image/png", "product")
-    if check("管理员上传商品图", status == 200 and data.get("code") == "00000",
-             f"{status} {data.get('msg')}"):
-        created.append((data.get("data") or {}).get("url"))
+        created.append(video.get("path"))
+        check("短视频归档到公开桶 video 目录", "/nougyou/video/" in (video.get("path") or ""),
+              video.get("path") or "")
+        check("短视频 MIME 为 video/mp4", video.get("contentType") == "video/mp4",
+              str(video.get("contentType")))
 
     # 6. 鉴权
     status, data = upload(None, "poverty.png", small_png, "image/png", "proof")
     check("未登录上传返回 401", status == 401, f"{status} {data.get('code')}")
 
-    if proof_url:
-        status, data = json_request("DELETE", f"/api/v1/files?filePath={proof_url}", buyer)
+    if proof_path:
+        status, data = json_request(
+            "DELETE", f"/api/v1/files?filePath={urllib.parse.quote(proof_path, safe='')}", buyer)
         check("买家无删除权限返回 403", status == 403, f"{status} {data.get('code')}")
 
     # 7. 旧版接口兼容
@@ -236,18 +266,20 @@ def main():
               str(legacy_png.get("objectName", "")).startswith("product/"),
               str(legacy_png.get("objectName")))
 
-    # 8. 管理员删除后地址失效
-    if proof_url:
-        status, data = json_request("DELETE", f"/api/v1/files?filePath={proof_url}", admin)
-        check("管理员删除文件", status == 200 and data.get("code") == "00000",
+    # 8. 管理员删除私有文件后签名地址失效
+    if proof_path and proof.get("url"):
+        status, data = json_request(
+            "DELETE", f"/api/v1/files?filePath={urllib.parse.quote(proof_path, safe='')}", admin)
+        check("管理员删除私有文件", status == 200 and data.get("code") == "00000",
               f"{status} {data.get('msg')}")
-        status, _, _ = request("GET", proof_url)
-        check("删除后地址返回 404", status == 404, str(status))
-        created.remove(proof_url)
+        status, _, _ = request("GET", proof["url"])
+        check("删除后签名地址失效", status == 404, str(status))
+        if proof_path in created:
+            created.remove(proof_path)
 
     # 收尾：清理本次上传的其余文件
-    for url in [item for item in created if item]:
-        json_request("DELETE", f"/api/v1/files?filePath={url}", admin)
+    for path in [item for item in created if item]:
+        json_request("DELETE", f"/api/v1/files?filePath={urllib.parse.quote(path, safe='')}", admin)
 
     passed = sum(1 for _, ok, _ in RESULTS if ok)
     total = len(RESULTS)

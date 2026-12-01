@@ -650,16 +650,16 @@ INSERT INTO `sys_dept` (`id`,`parent_id`,`name`,`sort`) VALUES
    new BCryptPasswordEncoder().encode("123456") 重新生成后替换 */
 INSERT INTO `sys_user`
 (`id`,`username`,`password`,`nickname`,`avatar`,`mobile`,`email`,`gender`,`status`,`dept_id`,`role_id`,`create_time`) VALUES
-(1, 'buyer01',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '小娟',      '/img/avatar/u1.png', '13905041001', 'chenxj@qq.com',            2, 1, 1, 2, '2026-08-15 10:00:00'),
-(2, 'buyer02',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '阿强',      '/img/avatar/u2.png', '13905041002', 'linzq@qq.com',             1, 1, 1, 2, '2026-08-20 14:20:00'),
-(3, 'buyer03',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '丽丽',      '/img/avatar/u3.png', '13905041003', 'huangli@163.com',          2, 1, 1, 2, '2026-09-01 09:30:00'),
-(4, 'farmer01', '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '吴叔山货铺', '/img/avatar/u4.png', '13905042001', 'wugp@qq.com',              1, 1, 2, 3, '2026-09-10 09:05:00'),
-(5, 'farmer02', '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '秀兰农场',  '/img/avatar/u5.png', '13905042002', 'zhengxl@qq.com',           2, 1, 3, 3, '2026-09-13 14:35:00'),
-(6, 'farmer03', '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '蔡伯土产',  '/img/avatar/u6.png', '13905042003', NULL,                       1, 1, 4, 3, '2026-10-06 16:25:00'),
-(7, 'admin01',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '系统管理员', '/img/avatar/a1.png', '13905043001', 'admin@zhongshan.gov.cn',   1, 1, 1, 1, '2026-08-01 09:00:00'),
-(8, 'admin02',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '内容审核员', '/img/avatar/a2.png', '13905043002', 'audit@zhongshan.gov.cn',   2, 1, 1, 1, '2026-08-01 09:05:00'),
-(9, 'buyer04',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '小雨',      '/img/avatar/u9.png', '13905041009', NULL,                       2, 1, 1, 2, '2026-11-18 10:00:00'),
-(10,'buyer05',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '小伟',      '/img/avatar/u10.png','13905041010', NULL,                       1, 1, 1, 2, '2026-11-20 11:00:00'),
+(1, 'buyer01',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '小娟',      'http://localhost:9000/nougyou/seed/img/avatar/u1.png', '13905041001', 'chenxj@qq.com',            2, 1, 1, 2, '2026-08-15 10:00:00'),
+(2, 'buyer02',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '阿强',      'http://localhost:9000/nougyou/seed/img/avatar/u2.png', '13905041002', 'linzq@qq.com',             1, 1, 1, 2, '2026-08-20 14:20:00'),
+(3, 'buyer03',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '丽丽',      'http://localhost:9000/nougyou/seed/img/avatar/u3.png', '13905041003', 'huangli@163.com',          2, 1, 1, 2, '2026-09-01 09:30:00'),
+(4, 'farmer01', '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '吴叔山货铺', 'http://localhost:9000/nougyou/seed/img/avatar/u4.png', '13905042001', 'wugp@qq.com',              1, 1, 2, 3, '2026-09-10 09:05:00'),
+(5, 'farmer02', '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '秀兰农场',  'http://localhost:9000/nougyou/seed/img/avatar/u5.png', '13905042002', 'zhengxl@qq.com',           2, 1, 3, 3, '2026-09-13 14:35:00'),
+(6, 'farmer03', '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '蔡伯土产',  'http://localhost:9000/nougyou/seed/img/avatar/u6.png', '13905042003', NULL,                       1, 1, 4, 3, '2026-10-06 16:25:00'),
+(7, 'admin01',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '系统管理员', 'http://localhost:9000/nougyou/seed/img/avatar/a1.png', '13905043001', 'admin@zhongshan.gov.cn',   1, 1, 1, 1, '2026-08-01 09:00:00'),
+(8, 'admin02',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '内容审核员', 'http://localhost:9000/nougyou/seed/img/avatar/a2.png', '13905043002', 'audit@zhongshan.gov.cn',   2, 1, 1, 1, '2026-08-01 09:05:00'),
+(9, 'buyer04',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '小雨',      'http://localhost:9000/nougyou/seed/img/avatar/u9.png', '13905041009', NULL,                       2, 1, 1, 2, '2026-11-18 10:00:00'),
+(10,'buyer05',  '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '小伟',      'http://localhost:9000/nougyou/seed/img/avatar/u10.png','13905041010', NULL,                       1, 1, 1, 2, '2026-11-20 11:00:00'),
 (11,'admin',    '$2a$10$.6Km.luLvoLmumLxnlnLkeGzx.4LpayD1eDZu3XQKZvrlrtfYVm3W', '管理员',    NULL,                 '13905043000', 'admin@nougyou.local',      1, 1, 1, 1, '2026-08-01 09:00:00');
 
 /* ------------------ 3.1 菜单与权限 ------------------ */
@@ -725,47 +725,47 @@ INSERT INTO `sys_role_permission` (`role_id`,`permission_id`) VALUES
 /* ------------------ 4. 入驻申请（FR-013 / FR-033） ------------------ */
 INSERT INTO `farmer_apply`
 (`id`,`apply_no`,`user_id`,`real_name`,`id_card`,`phone`,`village`,`poverty_card_no`,`poverty_level`,`household_num`,`main_product`,`id_card_front`,`id_card_back`,`poverty_proof`,`apply_desc`,`audit_status`,`audit_user_id`,`audit_time`,`audit_remark`,`create_time`) VALUES
-(1,'SQ202609100001',4,'吴国平','350322197805124517','13905042001','钟山村委会','3503222014001234','一般贫困户',4,'兴化米粉、山茶油','/api/v1/media/demo/idcard-front.svg','/api/v1/media/demo/idcard-back.svg','/api/v1/media/demo/proof.svg','本户常年种植水稻、油茶，希望上架自产农产品，已有合作社推荐。',1,7,'2026-09-12 10:20:00','资料齐全，现场核实一致，予以通过','2026-09-10 09:10:00'),
-(2,'SQ202609130002',5,'郑秀兰','350322198203086622','13905042002','湖亭村','3503222014005678','低保户',3,'土鸡蛋、土蜂蜜、农家乐','/api/v1/media/demo/idcard-front.svg','/api/v1/media/demo/idcard-back.svg','/api/v1/media/demo/proof.svg','养殖土鸡80余只、蜂箱20群，另经营农家乐可接待60人。',1,7,'2026-09-15 15:40:00','现场核实通过，可同时申请农家乐项目','2026-09-13 14:40:00'),
-(3,'SQ202610060003',6,'蔡建华','350322195512031234','13905042003','西林村','3503222014009911','特困户',2,'地瓜干','/api/v1/media/demo/idcard-front.svg','/api/v1/media/demo/idcard-back.svg','/api/v1/media/demo/proof.svg','本人识字不多、不会操作手机店铺，希望委托同村农户代销地瓜干。',1,8,'2026-10-08 11:05:00','同意入驻；已备注委托销售需求，后续由受托方代运营','2026-10-06 16:30:00'),
-(4,'SQ202611180004',9,'林小雨','350322199004152233','13905041009','钟山村委会',NULL,'一般贫困户',3,'笋干','/api/v1/media/demo/idcard-front.svg','/api/v1/media/demo/idcard-back.svg','/api/v1/media/demo/proof.svg','希望销售自家竹林晒制的笋干。',0,NULL,NULL,NULL,'2026-11-19 10:11:00'),
-(5,'SQ202611200005',10,'张伟','350322199208071111','13905041010','西林村',NULL,NULL,2,'服装、日用品','/api/v1/media/demo/idcard-front.svg','/api/v1/media/demo/idcard-back.svg',NULL,'想卖自己批发的小商品。',2,8,'2026-11-20 15:30:00','非建档立卡贫困户且经营品类与扶贫助农无关，不予通过','2026-11-20 11:20:00');
+(1,'SQ202609100001',4,'吴国平','350322197805124517','13905042001','钟山村委会','3503222014001234','一般贫困户',4,'兴化米粉、山茶油','/api/v1/files/secure/seed/demo/idcard-front.svg','/api/v1/files/secure/seed/demo/idcard-back.svg','/api/v1/files/secure/seed/demo/proof.svg','本户常年种植水稻、油茶，希望上架自产农产品，已有合作社推荐。',1,7,'2026-09-12 10:20:00','资料齐全，现场核实一致，予以通过','2026-09-10 09:10:00'),
+(2,'SQ202609130002',5,'郑秀兰','350322198203086622','13905042002','湖亭村','3503222014005678','低保户',3,'土鸡蛋、土蜂蜜、农家乐','/api/v1/files/secure/seed/demo/idcard-front.svg','/api/v1/files/secure/seed/demo/idcard-back.svg','/api/v1/files/secure/seed/demo/proof.svg','养殖土鸡80余只、蜂箱20群，另经营农家乐可接待60人。',1,7,'2026-09-15 15:40:00','现场核实通过，可同时申请农家乐项目','2026-09-13 14:40:00'),
+(3,'SQ202610060003',6,'蔡建华','350322195512031234','13905042003','西林村','3503222014009911','特困户',2,'地瓜干','/api/v1/files/secure/seed/demo/idcard-front.svg','/api/v1/files/secure/seed/demo/idcard-back.svg','/api/v1/files/secure/seed/demo/proof.svg','本人识字不多、不会操作手机店铺，希望委托同村农户代销地瓜干。',1,8,'2026-10-08 11:05:00','同意入驻；已备注委托销售需求，后续由受托方代运营','2026-10-06 16:30:00'),
+(4,'SQ202611180004',9,'林小雨','350322199004152233','13905041009','钟山村委会',NULL,'一般贫困户',3,'笋干','/api/v1/files/secure/seed/demo/idcard-front.svg','/api/v1/files/secure/seed/demo/idcard-back.svg','/api/v1/files/secure/seed/demo/proof.svg','希望销售自家竹林晒制的笋干。',0,NULL,NULL,NULL,'2026-11-19 10:11:00'),
+(5,'SQ202611200005',10,'张伟','350322199208071111','13905041010','西林村',NULL,NULL,2,'服装、日用品','/api/v1/files/secure/seed/demo/idcard-front.svg','/api/v1/files/secure/seed/demo/idcard-back.svg',NULL,'想卖自己批发的小商品。',2,8,'2026-11-20 15:30:00','非建档立卡贫困户且经营品类与扶贫助农无关，不予通过','2026-11-20 11:20:00');
 
 /* ------------------ 5. 扶贫政策（FR-003） ------------------ */
 INSERT INTO `cms_policy` (`id`,`title`,`policy_no`,`issue_dept`,`cover`,`summary`,`content`,`publish_status`,`publish_time`,`view_count`,`author_id`) VALUES
-(1,'钟山镇2026年产业扶贫到户扶持办法','钟政发〔2026〕7号','钟山镇人民政府','/img/policy/p1.jpg','对发展种养殖的脱贫户给予每户最高5000元产业奖补。','第一条 为巩固拓展脱贫攻坚成果、鼓励脱贫户自主发展生产，结合本镇实际制定本办法。第二条 扶持对象为全镇建档立卡脱贫户与监测对象……（正文略）',1,'2026-03-05 09:00:00',1286,7),
-(2,'关于做好扶贫助农电商平台入驻工作的通知','钟政发〔2026〕12号','钟山镇人民政府','/img/policy/p2.jpg','明确贫困户入驻平台的材料清单与审核时限。','一、入驻条件：建档立卡脱贫户、低保户、特困户，有真实自产农产品。二、材料清单：身份证正反面、贫困户证明、拟经营品类说明……（正文略）',1,'2026-04-18 10:30:00',842,7),
-(3,'钟山镇消费帮扶产品目录管理办法','钟政发〔2026〕19号','钟山镇乡村振兴办','/img/policy/p3.jpg','规范扶贫助农产品的认定与标识使用。','第一条 为规范消费帮扶产品目录管理，防止非扶贫产品冒用标识……（正文略）',1,'2026-06-02 15:20:00',531,8),
-(4,'脱贫人口小额信贷贴息政策解读','钟政发〔2026〕23号','钟山镇人民政府','/img/policy/p4.jpg','5万元以下、3年期以内、免担保免抵押。','一、支持对象：建档立卡脱贫人口及边缘易致贫户。二、贷款额度：单户5万元以下……（正文略）',1,'2026-07-11 09:40:00',977,7),
-(5,'钟山镇公益岗位开发与补助实施细则','钟政发〔2026〕28号','钟山镇人社服务中心','/img/policy/p5.jpg','设置保洁、护路、护林等公益性岗位。','一、岗位设置：全镇设置保洁员、护路员、护林员等公益岗62个……（正文略）',1,'2026-08-25 14:10:00',402,8),
-(6,'2026年秋季雨露计划助学补助申报公告','钟政发〔2026〕31号','钟山镇人民政府','/img/policy/p6.jpg','脱贫家庭中职、高职学生可申请雨露计划补助。','一、补助对象：脱贫家庭接受中高等职业教育的在校学生……（正文略）',0,NULL,0,8);
+(1,'钟山镇2026年产业扶贫到户扶持办法','钟政发〔2026〕7号','钟山镇人民政府','http://localhost:9000/nougyou/seed/img/policy/p1.jpg','对发展种养殖的脱贫户给予每户最高5000元产业奖补。','第一条 为巩固拓展脱贫攻坚成果、鼓励脱贫户自主发展生产，结合本镇实际制定本办法。第二条 扶持对象为全镇建档立卡脱贫户与监测对象……（正文略）',1,'2026-03-05 09:00:00',1286,7),
+(2,'关于做好扶贫助农电商平台入驻工作的通知','钟政发〔2026〕12号','钟山镇人民政府','http://localhost:9000/nougyou/seed/img/policy/p2.jpg','明确贫困户入驻平台的材料清单与审核时限。','一、入驻条件：建档立卡脱贫户、低保户、特困户，有真实自产农产品。二、材料清单：身份证正反面、贫困户证明、拟经营品类说明……（正文略）',1,'2026-04-18 10:30:00',842,7),
+(3,'钟山镇消费帮扶产品目录管理办法','钟政发〔2026〕19号','钟山镇乡村振兴办','http://localhost:9000/nougyou/seed/img/policy/p3.jpg','规范扶贫助农产品的认定与标识使用。','第一条 为规范消费帮扶产品目录管理，防止非扶贫产品冒用标识……（正文略）',1,'2026-06-02 15:20:00',531,8),
+(4,'脱贫人口小额信贷贴息政策解读','钟政发〔2026〕23号','钟山镇人民政府','http://localhost:9000/nougyou/seed/img/policy/p4.jpg','5万元以下、3年期以内、免担保免抵押。','一、支持对象：建档立卡脱贫人口及边缘易致贫户。二、贷款额度：单户5万元以下……（正文略）',1,'2026-07-11 09:40:00',977,7),
+(5,'钟山镇公益岗位开发与补助实施细则','钟政发〔2026〕28号','钟山镇人社服务中心','http://localhost:9000/nougyou/seed/img/policy/p5.jpg','设置保洁、护路、护林等公益性岗位。','一、岗位设置：全镇设置保洁员、护路员、护林员等公益岗62个……（正文略）',1,'2026-08-25 14:10:00',402,8),
+(6,'2026年秋季雨露计划助学补助申报公告','钟政发〔2026〕31号','钟山镇人民政府','http://localhost:9000/nougyou/seed/img/policy/p6.jpg','脱贫家庭中职、高职学生可申请雨露计划补助。','一、补助对象：脱贫家庭接受中高等职业教育的在校学生……（正文略）',0,NULL,0,8);
 
 /* ------------------ 6. 扶贫资讯（FR-004） ------------------ */
 INSERT INTO `cms_news` (`id`,`title`,`news_type`,`cover`,`summary`,`content`,`location`,`publish_status`,`publish_time`,`view_count`,`author_id`) VALUES
-(1,'九鲤湖：钟山镇最负盛名的山水胜景',1,'/img/news/n1.jpg','九鲤湖位于钟山镇境内，以飞瀑、祈梦文化著称。','九鲤湖景区地处钟山镇东北部，以九漈飞瀑与祈梦文化闻名……（正文略）','九鲤湖景区',1,'2026-05-06 09:00:00',2310,8),
-(2,'钟山镇秋季乡村旅游线路推荐（三日游）',2,'/img/news/n2.jpg','串联九鲤湖、麦斜岩、农家乐采摘园。','第一天：九鲤湖观瀑、祈梦文化体验；第二天：麦斜岩红色研学＋秀兰农家乐……（正文略）','钟山镇全域',1,'2026-09-20 10:00:00',1655,8),
-(3,'钟山镇建制沿革：从钟山公社到今日乡镇',3,'/img/news/n3.jpg','梳理钟山镇自宋代以来的行政区划变迁。','据县志记载，钟山宋代属兴化县……1984年改设钟山乡，1992年撤乡建镇……（正文略）','钟山镇',1,'2026-06-15 11:20:00',689,8),
-(4,'钟山方言与九鲤湖祈梦民俗',4,'/img/news/n4.jpg','介绍本地莆仙方言特色与祈梦习俗。','钟山镇通行莆仙方言，九鲤湖祈梦习俗已列入省级非物质文化遗产……（正文略）','钟山镇',1,'2026-07-02 16:30:00',1024,8),
-(5,'钟山镇地形地貌与气候特征',5,'/img/news/n5.jpg','戴云山余脉丘陵地形，亚热带季风气候。','钟山镇平均海拔约420米，属戴云山余脉丘陵地带，年均气温19.6℃……（正文略）','钟山镇',1,'2026-04-12 08:50:00',458,8),
-(6,'麦斜岩景区：红色文化与奇石景观并存',1,'/img/news/n6.jpg','麦斜岩为中国工农红军108团成立地。','麦斜岩位于钟山镇麦斜村，1930年中国工农红军第108团在此成立……（正文略）','麦斜岩景区',1,'2026-08-08 09:30:00',876,8);
+(1,'九鲤湖：钟山镇最负盛名的山水胜景',1,'http://localhost:9000/nougyou/seed/img/news/n1.jpg','九鲤湖位于钟山镇境内，以飞瀑、祈梦文化著称。','九鲤湖景区地处钟山镇东北部，以九漈飞瀑与祈梦文化闻名……（正文略）','九鲤湖景区',1,'2026-05-06 09:00:00',2310,8),
+(2,'钟山镇秋季乡村旅游线路推荐（三日游）',2,'http://localhost:9000/nougyou/seed/img/news/n2.jpg','串联九鲤湖、麦斜岩、农家乐采摘园。','第一天：九鲤湖观瀑、祈梦文化体验；第二天：麦斜岩红色研学＋秀兰农家乐……（正文略）','钟山镇全域',1,'2026-09-20 10:00:00',1655,8),
+(3,'钟山镇建制沿革：从钟山公社到今日乡镇',3,'http://localhost:9000/nougyou/seed/img/news/n3.jpg','梳理钟山镇自宋代以来的行政区划变迁。','据县志记载，钟山宋代属兴化县……1984年改设钟山乡，1992年撤乡建镇……（正文略）','钟山镇',1,'2026-06-15 11:20:00',689,8),
+(4,'钟山方言与九鲤湖祈梦民俗',4,'http://localhost:9000/nougyou/seed/img/news/n4.jpg','介绍本地莆仙方言特色与祈梦习俗。','钟山镇通行莆仙方言，九鲤湖祈梦习俗已列入省级非物质文化遗产……（正文略）','钟山镇',1,'2026-07-02 16:30:00',1024,8),
+(5,'钟山镇地形地貌与气候特征',5,'http://localhost:9000/nougyou/seed/img/news/n5.jpg','戴云山余脉丘陵地形，亚热带季风气候。','钟山镇平均海拔约420米，属戴云山余脉丘陵地带，年均气温19.6℃……（正文略）','钟山镇',1,'2026-04-12 08:50:00',458,8),
+(6,'麦斜岩景区：红色文化与奇石景观并存',1,'http://localhost:9000/nougyou/seed/img/news/n6.jpg','麦斜岩为中国工农红军108团成立地。','麦斜岩位于钟山镇麦斜村，1930年中国工农红军第108团在此成立……（正文略）','麦斜岩景区',1,'2026-08-08 09:30:00',876,8);
 
 /* ------------------ 7. 农家乐项目（FR-005 / FR-016 / FR-034） ------------------ */
 INSERT INTO `farm_project`
 (`id`,`farmer_id`,`title`,`project_type`,`cover`,`images`,`address`,`intro`,`price_desc`,`capacity`,`contact_phone`,`business_hours`,`audit_status`,`audit_user_id`,`audit_time`,`audit_remark`,`shelf_status`,`view_count`,`create_time`) VALUES
-(1,5,'秀兰农家乐·九鲤湖店','农家乐','/img/proj/pr1.jpg','/img/proj/pr1_1.jpg,/img/proj/pr1_2.jpg','钟山镇湖亭村九鲤湖路口12号','依托九鲤湖客流，主打莆田卤面、土鸡汤、山笋炒肉，可同时容纳60人就餐，另有4间民宿客房。','人均80元',60,'13905042002','09:00-21:00',1,7,'2026-09-20 09:15:00','现场核查合格，通过',1,3480,'2026-09-18 10:00:00'),
-(2,4,'吴叔山货体验园','农家乐','/img/proj/pr2.jpg','/img/proj/pr2_1.jpg','钟山镇钟山村溪边组8号','农事体验＋山货现采，含兴化米粉制作、山茶油榨制参观，可带走自采农产品。','人均60元',30,'13905042001','08:30-18:00',1,7,'2026-10-02 10:00:00','通过',1,1266,'2026-09-28 15:20:00'),
-(3,6,'蔡伯地瓜干晾晒工坊','农家乐','/img/proj/pr3.jpg',NULL,'钟山镇西林村上厝5号','传统手工地瓜干三蒸三晒工艺展示，可预约参观并现场品尝。','免费参观',15,'13905042003','需提前预约',1,8,'2026-10-20 14:25:00','通过，注意安全提示',1,432,'2026-10-18 09:30:00'),
-(4,5,'秀兰采摘园（枇杷季）','农家乐','/img/proj/pr4.jpg',NULL,'钟山镇湖亭村后山','枇杷、百香果采摘，季节性开放，采摘期一般为每年4月至5月。','入园30元/人',40,'13905042002','采摘季 08:00-17:00',0,NULL,NULL,NULL,1,0,'2026-11-15 10:00:00'),
-(5,6,'蔡伯土产小院（餐饮）','农家乐','/img/proj/pr5.jpg',NULL,'钟山镇西林村上厝5号','计划开办家庭小餐馆，主营地瓜稀饭、番薯丸。','人均30元',12,'13905042003',NULL,2,8,'2026-11-10 11:20:00','缺少食品经营许可与消防材料，补齐后可重新提交',0,0,'2026-11-08 16:00:00');
+(1,5,'秀兰农家乐·九鲤湖店','农家乐','http://localhost:9000/nougyou/seed/img/proj/pr1.jpg','http://localhost:9000/nougyou/seed/img/proj/pr1_1.jpg,http://localhost:9000/nougyou/seed/img/proj/pr1_2.jpg','钟山镇湖亭村九鲤湖路口12号','依托九鲤湖客流，主打莆田卤面、土鸡汤、山笋炒肉，可同时容纳60人就餐，另有4间民宿客房。','人均80元',60,'13905042002','09:00-21:00',1,7,'2026-09-20 09:15:00','现场核查合格，通过',1,3480,'2026-09-18 10:00:00'),
+(2,4,'吴叔山货体验园','农家乐','http://localhost:9000/nougyou/seed/img/proj/pr2.jpg','http://localhost:9000/nougyou/seed/img/proj/pr2_1.jpg','钟山镇钟山村溪边组8号','农事体验＋山货现采，含兴化米粉制作、山茶油榨制参观，可带走自采农产品。','人均60元',30,'13905042001','08:30-18:00',1,7,'2026-10-02 10:00:00','通过',1,1266,'2026-09-28 15:20:00'),
+(3,6,'蔡伯地瓜干晾晒工坊','农家乐','http://localhost:9000/nougyou/seed/img/proj/pr3.jpg',NULL,'钟山镇西林村上厝5号','传统手工地瓜干三蒸三晒工艺展示，可预约参观并现场品尝。','免费参观',15,'13905042003','需提前预约',1,8,'2026-10-20 14:25:00','通过，注意安全提示',1,432,'2026-10-18 09:30:00'),
+(4,5,'秀兰采摘园（枇杷季）','农家乐','http://localhost:9000/nougyou/seed/img/proj/pr4.jpg',NULL,'钟山镇湖亭村后山','枇杷、百香果采摘，季节性开放，采摘期一般为每年4月至5月。','入园30元/人',40,'13905042002','采摘季 08:00-17:00',0,NULL,NULL,NULL,1,0,'2026-11-15 10:00:00'),
+(5,6,'蔡伯土产小院（餐饮）','农家乐','http://localhost:9000/nougyou/seed/img/proj/pr5.jpg',NULL,'钟山镇西林村上厝5号','计划开办家庭小餐馆，主营地瓜稀饭、番薯丸。','人均30元',12,'13905042003',NULL,2,8,'2026-11-10 11:20:00','缺少食品经营许可与消防材料，补齐后可重新提交',0,0,'2026-11-08 16:00:00');
 
 /* ------------------ 8. 商品分类（FR-006 / FR-017） ------------------ */
 INSERT INTO `product_category` (`id`,`name`,`parent_id`,`icon`,`sort`,`status`) VALUES
-(1,'粮油米面',0,'/img/cate/c1.png',1,1),
-(2,'禽蛋肉类',0,'/img/cate/c2.png',2,1),
-(3,'山珍干货',0,'/img/cate/c3.png',3,1),
-(4,'时令水果',0,'/img/cate/c4.png',4,1),
-(5,'蜂蜜茶叶',0,'/img/cate/c5.png',5,1),
-(6,'手工艺品',0,'/img/cate/c6.png',6,1),
+(1,'粮油米面',0,'http://localhost:9000/nougyou/seed/img/cate/c1.png',1,1),
+(2,'禽蛋肉类',0,'http://localhost:9000/nougyou/seed/img/cate/c2.png',2,1),
+(3,'山珍干货',0,'http://localhost:9000/nougyou/seed/img/cate/c3.png',3,1),
+(4,'时令水果',0,'http://localhost:9000/nougyou/seed/img/cate/c4.png',4,1),
+(5,'蜂蜜茶叶',0,'http://localhost:9000/nougyou/seed/img/cate/c5.png',5,1),
+(6,'手工艺品',0,'http://localhost:9000/nougyou/seed/img/cate/c6.png',6,1),
 (7,'米粉面食',1,NULL,1,1),
 (8,'禽蛋腊味',2,NULL,1,1),
 (9,'菌菇干货',3,NULL,1,1),
@@ -780,16 +780,16 @@ INSERT INTO `product_category` (`id`,`name`,`parent_id`,`icon`,`sort`,`status`) 
 /* ------------------ 9. 农产品（FR-017） ------------------ */
 INSERT INTO `product`
 (`id`,`farmer_id`,`category_id`,`name`,`cover`,`images`,`price`,`original_price`,`stock`,`unit`,`weight`,`origin`,`is_poverty`,`description`,`sale_count`,`shelf_status`,`create_time`) VALUES
-(1,4,7,'钟山手工兴化米粉（2斤装）','/img/goods/g1.jpg','/img/goods/g1_1.jpg,/img/goods/g1_2.jpg',28.00,35.00,180,'袋',1.00,'钟山镇钟山村',1,'本地籼稻手工制作，久煮不糊，适合做卤面、炒米粉。',256,1,'2026-09-16 09:00:00'),
-(2,4,13,'钟山农家山茶油（500ml）','/img/goods/g2.jpg','/img/goods/g2_1.jpg',88.00,108.00,60,'瓶',0.50,'钟山镇钟山村',1,'物理压榨，当年新油，酸价低于国标限值。',142,1,'2026-09-16 09:10:00'),
-(3,5,8,'散养土鸡蛋（30枚）','/img/goods/g3.jpg',NULL,45.00,52.00,90,'盒',1.80,'钟山镇湖亭村',1,'林下散养，当日捡拾当日发货，破损包补。',318,1,'2026-09-21 08:30:00'),
-(4,5,11,'百花土蜂蜜（500g）','/img/goods/g4.jpg','/img/goods/g4_1.jpg',68.00,80.00,45,'瓶',0.50,'钟山镇湖亭村',1,'一年一取，波美度42以上，自然成熟蜜。',205,1,'2026-09-21 08:40:00'),
-(5,5,10,'湖亭枇杷（5斤装）','/img/goods/g5.jpg',NULL,59.00,69.00,0,'箱',2.50,'钟山镇湖亭村',1,'当季现摘，顺丰冷链，仅4至5月发货。',486,0,'2026-04-25 10:00:00'),
-(6,4,14,'钟山笋干（250g）','/img/goods/g6.jpg',NULL,32.00,38.00,120,'袋',0.25,'钟山镇钟山村',1,'春笋炭火烘干，无硫熏，泡发率高。',167,1,'2026-10-05 09:20:00'),
-(7,6,15,'蔡伯手工地瓜干（500g）','/img/goods/g7.jpg','/img/goods/g7_1.jpg',25.00,30.00,75,'袋',0.50,'钟山镇西林村',1,'三蒸三晒，不添加蔗糖与色素，软糯拉丝。',89,1,'2026-10-12 15:00:00'),
-(8,5,16,'钟山高山绿茶（250g）','/img/goods/g8.jpg',NULL,76.00,90.00,38,'罐',0.25,'钟山镇湖亭村',1,'海拔600米以上茶园，明前采摘，栗香明显。',54,1,'2026-11-02 11:00:00'),
-(9,6,12,'手工竹编收纳篮','/img/goods/g9.jpg',NULL,42.00,50.00,26,'个',0.80,'钟山镇西林村',1,'本地毛竹手工编制，尺寸约30×20×15cm。',31,1,'2026-11-06 10:30:00'),
-(10,4,9,'钟山红菇（干货100g）','/img/goods/g10.jpg',NULL,128.00,158.00,15,'袋',0.10,'钟山镇钟山村',1,'野生红菇，雨后采摘，自然晒干。',22,1,'2026-11-10 16:40:00');
+(1,4,7,'钟山手工兴化米粉（2斤装）','http://localhost:9000/nougyou/seed/img/goods/g1.jpg','http://localhost:9000/nougyou/seed/img/goods/g1_1.jpg,http://localhost:9000/nougyou/seed/img/goods/g1_2.jpg',28.00,35.00,180,'袋',1.00,'钟山镇钟山村',1,'本地籼稻手工制作，久煮不糊，适合做卤面、炒米粉。',256,1,'2026-09-16 09:00:00'),
+(2,4,13,'钟山农家山茶油（500ml）','http://localhost:9000/nougyou/seed/img/goods/g2.jpg','http://localhost:9000/nougyou/seed/img/goods/g2_1.jpg',88.00,108.00,60,'瓶',0.50,'钟山镇钟山村',1,'物理压榨，当年新油，酸价低于国标限值。',142,1,'2026-09-16 09:10:00'),
+(3,5,8,'散养土鸡蛋（30枚）','http://localhost:9000/nougyou/seed/img/goods/g3.jpg',NULL,45.00,52.00,90,'盒',1.80,'钟山镇湖亭村',1,'林下散养，当日捡拾当日发货，破损包补。',318,1,'2026-09-21 08:30:00'),
+(4,5,11,'百花土蜂蜜（500g）','http://localhost:9000/nougyou/seed/img/goods/g4.jpg','http://localhost:9000/nougyou/seed/img/goods/g4_1.jpg',68.00,80.00,45,'瓶',0.50,'钟山镇湖亭村',1,'一年一取，波美度42以上，自然成熟蜜。',205,1,'2026-09-21 08:40:00'),
+(5,5,10,'湖亭枇杷（5斤装）','http://localhost:9000/nougyou/seed/img/goods/g5.jpg',NULL,59.00,69.00,0,'箱',2.50,'钟山镇湖亭村',1,'当季现摘，顺丰冷链，仅4至5月发货。',486,0,'2026-04-25 10:00:00'),
+(6,4,14,'钟山笋干（250g）','http://localhost:9000/nougyou/seed/img/goods/g6.jpg',NULL,32.00,38.00,120,'袋',0.25,'钟山镇钟山村',1,'春笋炭火烘干，无硫熏，泡发率高。',167,1,'2026-10-05 09:20:00'),
+(7,6,15,'蔡伯手工地瓜干（500g）','http://localhost:9000/nougyou/seed/img/goods/g7.jpg','http://localhost:9000/nougyou/seed/img/goods/g7_1.jpg',25.00,30.00,75,'袋',0.50,'钟山镇西林村',1,'三蒸三晒，不添加蔗糖与色素，软糯拉丝。',89,1,'2026-10-12 15:00:00'),
+(8,5,16,'钟山高山绿茶（250g）','http://localhost:9000/nougyou/seed/img/goods/g8.jpg',NULL,76.00,90.00,38,'罐',0.25,'钟山镇湖亭村',1,'海拔600米以上茶园，明前采摘，栗香明显。',54,1,'2026-11-02 11:00:00'),
+(9,6,12,'手工竹编收纳篮','http://localhost:9000/nougyou/seed/img/goods/g9.jpg',NULL,42.00,50.00,26,'个',0.80,'钟山镇西林村',1,'本地毛竹手工编制，尺寸约30×20×15cm。',31,1,'2026-11-06 10:30:00'),
+(10,4,9,'钟山红菇（干货100g）','http://localhost:9000/nougyou/seed/img/goods/g10.jpg',NULL,128.00,158.00,15,'袋',0.10,'钟山镇钟山村',1,'野生红菇，雨后采摘，自然晒干。',22,1,'2026-11-10 16:40:00');
 
 /* ------------------ 10. 购物车（FR-006） ------------------ */
 INSERT INTO `cart` (`buyer_id`,`product_id`,`quantity`,`selected`,`create_time`) VALUES
@@ -814,23 +814,23 @@ INSERT INTO `orders`
 (9,'ZS202611210009',1,4,32.00,6.00,38.00,1,2,'2026-11-21 08:05:00',2,'陈小娟','13905041001','莆田市城厢区龙桥街道学园路88号',NULL,'顺丰速运','SF1234567895','2026-11-21 15:30:00',NULL,'2026-11-21 08:00:00');
 
 INSERT INTO `order_item` (`id`,`order_id`,`product_id`,`entrust_id`,`product_name`,`product_cover`,`price`,`quantity`,`subtotal`) VALUES
-(1, 1, 1, NULL,'钟山手工兴化米粉（2斤装）','/img/goods/g1.jpg',28.00,2, 56.00),
-(2, 1, 2, NULL,'钟山农家山茶油（500ml）','/img/goods/g2.jpg',88.00,1, 88.00),
-(3, 2, 3, NULL,'散养土鸡蛋（30枚）','/img/goods/g3.jpg',45.00,1, 45.00),
-(4, 2, 4, NULL,'百花土蜂蜜（500g）','/img/goods/g4.jpg',68.00,1, 68.00),
-(5, 3, 7, 1,   '蔡伯手工地瓜干（500g）','/img/goods/g7.jpg',25.00,1, 25.00),
-(6, 4, 3, NULL,'散养土鸡蛋（30枚）','/img/goods/g3.jpg',45.00,1, 45.00),
-(7, 5, 2, NULL,'钟山农家山茶油（500ml）','/img/goods/g2.jpg',88.00,2,176.00),
-(8, 6, 4, NULL,'百花土蜂蜜（500g）','/img/goods/g4.jpg',68.00,1, 68.00),
-(9, 7, 7, 2,   '蔡伯手工地瓜干（500g）','/img/goods/g7.jpg',25.00,2, 50.00),
-(10,8, 8, NULL,'钟山高山绿茶（250g）','/img/goods/g8.jpg',76.00,1, 76.00),
-(11,9, 6, NULL,'钟山笋干（250g）','/img/goods/g6.jpg',32.00,1, 32.00);
+(1, 1, 1, NULL,'钟山手工兴化米粉（2斤装）','http://localhost:9000/nougyou/seed/img/goods/g1.jpg',28.00,2, 56.00),
+(2, 1, 2, NULL,'钟山农家山茶油（500ml）','http://localhost:9000/nougyou/seed/img/goods/g2.jpg',88.00,1, 88.00),
+(3, 2, 3, NULL,'散养土鸡蛋（30枚）','http://localhost:9000/nougyou/seed/img/goods/g3.jpg',45.00,1, 45.00),
+(4, 2, 4, NULL,'百花土蜂蜜（500g）','http://localhost:9000/nougyou/seed/img/goods/g4.jpg',68.00,1, 68.00),
+(5, 3, 7, 1,   '蔡伯手工地瓜干（500g）','http://localhost:9000/nougyou/seed/img/goods/g7.jpg',25.00,1, 25.00),
+(6, 4, 3, NULL,'散养土鸡蛋（30枚）','http://localhost:9000/nougyou/seed/img/goods/g3.jpg',45.00,1, 45.00),
+(7, 5, 2, NULL,'钟山农家山茶油（500ml）','http://localhost:9000/nougyou/seed/img/goods/g2.jpg',88.00,2,176.00),
+(8, 6, 4, NULL,'百花土蜂蜜（500g）','http://localhost:9000/nougyou/seed/img/goods/g4.jpg',68.00,1, 68.00),
+(9, 7, 7, 2,   '蔡伯手工地瓜干（500g）','http://localhost:9000/nougyou/seed/img/goods/g7.jpg',25.00,2, 50.00),
+(10,8, 8, NULL,'钟山高山绿茶（250g）','http://localhost:9000/nougyou/seed/img/goods/g8.jpg',76.00,1, 76.00),
+(11,9, 6, NULL,'钟山笋干（250g）','http://localhost:9000/nougyou/seed/img/goods/g6.jpg',32.00,1, 32.00);
 
 /* ------------------ 12. 售后（FR-008 / FR-019） ------------------ */
 INSERT INTO `after_sale`
 (`id`,`after_sale_no`,`order_id`,`order_item_id`,`buyer_id`,`farmer_id`,`sale_type`,`reason`,`description`,`images`,`refund_amount`,`status`,`handle_user_id`,`handle_time`,`handle_remark`,`create_time`) VALUES
-(1,'SH202611200001',7,9,3,5,2,'商品受潮','收到的一袋地瓜干有受潮发霉现象，申请退货退款。','/upload/as/a1.jpg',25.00,2,5,'2026-11-20 16:40:00','已退款25元，问题商品无需寄回','2026-11-20 09:20:00'),
-(2,'SH202610190002',2,3,2,5,1,'少发一件','买的30枚鸡蛋只收到20枚，请核实补发。','/upload/as/a2.jpg',15.00,2,5,'2026-10-19 15:00:00','已补发10枚，运单 ZT9876543219','2026-10-19 11:00:00'),
+(1,'SH202611200001',7,9,3,5,2,'商品受潮','收到的一袋地瓜干有受潮发霉现象，申请退货退款。','http://localhost:9000/nougyou/seed/media/demo/proof.svg',25.00,2,5,'2026-11-20 16:40:00','已退款25元，问题商品无需寄回','2026-11-20 09:20:00'),
+(2,'SH202610190002',2,3,2,5,1,'少发一件','买的30枚鸡蛋只收到20枚，请核实补发。','http://localhost:9000/nougyou/seed/media/demo/proof.svg',15.00,2,5,'2026-10-19 15:00:00','已补发10枚，运单 ZT9876543219','2026-10-19 11:00:00'),
 (3,'SH202611210003',5,7,2,4,3,'瓶身破损','山茶油一瓶瓶盖处渗油，申请换货。',NULL,0.00,1,4,'2026-11-21 09:30:00','已联系买家补拍照片，核实后寄新瓶','2026-11-21 08:50:00'),
 (4,'SH202611100004',1,1,1,4,4,'食用方法咨询','米粉泡多久比较合适？顺便问下能不能开发票。',NULL,0.00,0,NULL,NULL,NULL,'2026-11-10 20:10:00');
 
@@ -853,16 +853,16 @@ INSERT INTO `service_message` (`session_id`,`sender_id`,`sender_role`,`content_t
 (4,4,'FARMER',1,'请问委托销售的结算规则在哪里看？',1,'2026-11-21 19:20:00');
 
 /* ------------------ 14. 短视频（FR-011 / FR-012 / FR-020 / FR-021 / FR-035） ------------------ */
-/* 演示素材：视频与封面放在 backend/src/main/resources/static/media 下，由 /api/v1/media/** 直接播放；
+/* 演示素材：视频与封面放在 backend/src/main/resources/static/media 下，由 http://localhost:9000/nougyou/seed/media/** 直接播放；
    商家在门户上传的真实视频走 MinIO（不可用时落本地 uploads 目录）。 */
 INSERT INTO `video`
 (`id`,`farmer_id`,`title`,`cover`,`video_url`,`duration`,`description`,`audit_status`,`audit_user_id`,`audit_time`,`audit_remark`,`like_count`,`comment_count`,`view_count`,`publish_time`,`status`,`create_time`) VALUES
-(1,4,'兴化米粉手工制作全过程','/api/v1/media/cover/v1.svg','/api/v1/media/video/v1.mp4',10,'从浸米、磨浆到上锅蒸、切丝、晒干，一双手做了三十年。',1,8,'2026-09-25 10:00:00','内容真实、无违规，通过',128,3,2150,'2026-09-25 10:05:00',1,'2026-09-24 20:10:00'),
-(2,5,'九鲤湖边的农家乐一日','/api/v1/media/cover/v2.svg','/api/v1/media/video/v2.mp4',10,'带你看看我们家的农家菜、客房和后山果园。',1,8,'2026-10-08 09:20:00','通过',96,2,1780,'2026-10-08 09:30:00',1,'2026-10-07 18:40:00'),
-(3,6,'蔡伯的地瓜干为什么这么甜','/api/v1/media/cover/v3.svg','/api/v1/media/video/v3.mp4',5,'三蒸三晒，不加一粒糖，甜是地瓜自己的甜。',1,8,'2026-10-22 15:40:00','审核通过；建议补充字幕便于年长用户观看',64,2,905,'2026-10-22 15:45:00',1,'2026-10-21 16:30:00'),
-(4,5,'山茶油开榨啦','/api/v1/media/cover/v4.svg','/api/v1/media/video/v4.mp4',6,'今年第一批茶籽下榨，记录榨油全过程。',0,NULL,NULL,NULL,0,0,0,NULL,1,'2026-11-21 10:20:00'),
-(5,4,'米粉里吃出异物，别买别家','/api/v1/media/cover/v6.svg','/api/v1/media/video/v5.mp4',10,'（标题含贬损同行表述）',2,8,'2026-11-10 11:00:00','标题与内容含贬损竞争对手表述，驳回修改后重新提交',0,0,0,NULL,0,'2026-11-09 21:00:00'),
-(6,6,'村里的老屋和晒谷场','/api/v1/media/cover/v5.svg','/api/v1/media/video/v5.mp4',10,'太阳落山前，老屋前的晒谷场最热闹。',1,8,'2026-11-23 09:00:00','生活记录类内容，通过',12,1,268,'2026-11-23 09:10:00',1,'2026-11-22 18:00:00');
+(1,4,'兴化米粉手工制作全过程','http://localhost:9000/nougyou/seed/media/cover/v1.svg','http://localhost:9000/nougyou/seed/media/video/v1.mp4',10,'从浸米、磨浆到上锅蒸、切丝、晒干，一双手做了三十年。',1,8,'2026-09-25 10:00:00','内容真实、无违规，通过',128,3,2150,'2026-09-25 10:05:00',1,'2026-09-24 20:10:00'),
+(2,5,'九鲤湖边的农家乐一日','http://localhost:9000/nougyou/seed/media/cover/v2.svg','http://localhost:9000/nougyou/seed/media/video/v2.mp4',10,'带你看看我们家的农家菜、客房和后山果园。',1,8,'2026-10-08 09:20:00','通过',96,2,1780,'2026-10-08 09:30:00',1,'2026-10-07 18:40:00'),
+(3,6,'蔡伯的地瓜干为什么这么甜','http://localhost:9000/nougyou/seed/media/cover/v3.svg','http://localhost:9000/nougyou/seed/media/video/v3.mp4',5,'三蒸三晒，不加一粒糖，甜是地瓜自己的甜。',1,8,'2026-10-22 15:40:00','审核通过；建议补充字幕便于年长用户观看',64,2,905,'2026-10-22 15:45:00',1,'2026-10-21 16:30:00'),
+(4,5,'山茶油开榨啦','http://localhost:9000/nougyou/seed/media/cover/v4.svg','http://localhost:9000/nougyou/seed/media/video/v4.mp4',6,'今年第一批茶籽下榨，记录榨油全过程。',0,NULL,NULL,NULL,0,0,0,NULL,1,'2026-11-21 10:20:00'),
+(5,4,'米粉里吃出异物，别买别家','http://localhost:9000/nougyou/seed/media/cover/v6.svg','http://localhost:9000/nougyou/seed/media/video/v5.mp4',10,'（标题含贬损同行表述）',2,8,'2026-11-10 11:00:00','标题与内容含贬损竞争对手表述，驳回修改后重新提交',0,0,0,NULL,0,'2026-11-09 21:00:00'),
+(6,6,'村里的老屋和晒谷场','http://localhost:9000/nougyou/seed/media/cover/v5.svg','http://localhost:9000/nougyou/seed/media/video/v5.mp4',10,'太阳落山前，老屋前的晒谷场最热闹。',1,8,'2026-11-23 09:00:00','生活记录类内容，通过',12,1,268,'2026-11-23 09:10:00',1,'2026-11-22 18:00:00');
 
 INSERT INTO `video_like` (`video_id`,`user_id`,`create_time`) VALUES
 (1,1,'2026-09-26 08:10:00'),

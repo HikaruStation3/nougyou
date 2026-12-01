@@ -9,7 +9,11 @@
     :http-request="handleUpload"
   >
     <template v-if="modelValue">
-      <img :src="modelValue" class="single-upload__img" alt="图片" />
+      <img v-if="displayUrl" :src="displayUrl" class="single-upload__img" alt="图片" />
+      <div v-else class="single-upload__private">
+        <el-icon><Lock /></el-icon>
+        <span>已上传</span>
+      </div>
       <span class="single-upload__del" @click.stop="handleRemove">
         <el-icon><Delete /></el-icon>
       </span>
@@ -19,9 +23,9 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
-import { Delete, Plus } from "@element-plus/icons-vue";
+import { Delete, Lock, Plus } from "@element-plus/icons-vue";
 import { uploadFile } from "../api/file";
 
 const props = defineProps({
@@ -34,6 +38,15 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue"]);
 
 const uploading = ref(false);
+/** 私有文件上传后拿到的短期签名地址，只用于当前表单预览，不写入业务字段 */
+const previewUrl = ref("");
+
+const displayUrl = computed(() => {
+  if (previewUrl.value) return previewUrl.value;
+  // 私有文件持久引用没有签名，不能直接给 <img>
+  if (modelValue.value.startsWith("/api/v1/files/secure/")) return "";
+  return modelValue.value;
+});
 
 function handleBeforeUpload(file) {
   if (!file.type.startsWith("image/")) {
@@ -56,7 +69,9 @@ async function handleUpload(options) {
   uploading.value = true;
   try {
     const info = await uploadFile(options.file, props.bizType);
-    emit("update:modelValue", info.url);
+    // 私有文件（身份证/贫困证明）的 url 是短期签名，库表要存持久引用 path
+    previewUrl.value = info.url || "";
+    emit("update:modelValue", info.path || info.url);
     ElMessage.success("上传成功");
     return info;
   } finally {
@@ -65,6 +80,7 @@ async function handleUpload(options) {
 }
 
 function handleRemove() {
+  previewUrl.value = "";
   emit("update:modelValue", "");
 }
 </script>
@@ -81,6 +97,19 @@ function handleRemove() {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.single-upload__private {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  background: var(--el-fill-color-light);
 }
 
 .single-upload__del {

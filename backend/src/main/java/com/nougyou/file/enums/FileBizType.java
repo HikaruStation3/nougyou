@@ -16,22 +16,26 @@ import java.util.Set;
 @Getter
 public enum FileBizType {
 
-    IDCARD("idcard", "身份证", Set.of("jpg", "jpeg", "png"), 5L * 1024 * 1024),
-    PROOF("proof", "贫困证明", Set.of("jpg", "jpeg", "png"), 5L * 1024 * 1024),
-    PRODUCT("product", "商品图", Set.of("jpg", "jpeg", "png"), 5L * 1024 * 1024),
-    VIDEO("video", "短视频", Set.of("mp4"), 100L * 1024 * 1024),
-    AVATAR("avatar", "头像", Set.of("jpg", "jpeg", "png"), 5L * 1024 * 1024);
+    IDCARD("idcard", "身份证", Set.of("jpg", "jpeg", "png"), 5L * 1024 * 1024, true),
+    PROOF("proof", "贫困证明", Set.of("jpg", "jpeg", "png"), 5L * 1024 * 1024, true),
+    PRODUCT("product", "商品图", Set.of("jpg", "jpeg", "png"), 5L * 1024 * 1024, false),
+    VIDEO("video", "短视频", Set.of("mp4"), 100L * 1024 * 1024, false),
+    AVATAR("avatar", "头像", Set.of("jpg", "jpeg", "png"), 5L * 1024 * 1024, false);
 
     private final String code;
     private final String label;
     private final Set<String> extensions;
     private final long maxSize;
 
-    FileBizType(String code, String label, Set<String> extensions, long maxSize) {
+    /** 敏感材料：进私有桶，禁止匿名读，不落本地磁盘 */
+    private final boolean sensitive;
+
+    FileBizType(String code, String label, Set<String> extensions, long maxSize, boolean sensitive) {
         this.code = code;
         this.label = label;
         this.extensions = extensions;
         this.maxSize = maxSize;
+        this.sensitive = sensitive;
     }
 
     public static FileBizType of(String code) {

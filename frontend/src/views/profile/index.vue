@@ -701,10 +701,11 @@ const handleFileChange = async (event: Event) => {
   uploading.value = true;
   try {
     const data = await FileAPI.uploadWithBizType(file, "avatar");
-    await UserAPI.updateProfile({ avatar: data.url });
+    const avatar = data.path || data.url;
+    await UserAPI.updateProfile({ avatar });
     // 本地立即回显，避免依赖重新拉取接口
-    userStore.userInfo.avatar = data.url;
-    userProfile.value.avatar = data.url;
+    userStore.userInfo.avatar = avatar;
+    userProfile.value.avatar = avatar;
     ElMessage.success("头像已更新");
   } finally {
     uploading.value = false;

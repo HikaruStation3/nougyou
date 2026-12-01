@@ -47,6 +47,8 @@ minio:
   access-key: ${MINIO_ACCESS_KEY:minioadmin}
   secret-key: ${MINIO_SECRET_KEY:minioadmin}
   bucket: ${MINIO_BUCKET:nougyou}
+  # 私有桶：身份证、贫困证明等敏感材料，禁止匿名读；上传后只保存引用，读取时下发短期签名地址
+  private-bucket: ${MINIO_PRIVATE_BUCKET:nougyou-private}
 
 nougyou:
   jwt:

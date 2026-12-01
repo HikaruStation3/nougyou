@@ -4,7 +4,9 @@ import http from "./http";
  * 上传文件到 MinIO 对象存储（API-113）。
  * 后端接口：POST /api/v1/files/upload（multipart/form-data，字段 file + bizType）
  * bizType：idcard / proof / product / video / avatar，决定存储目录与校验规则。
- * 返回 { url, name, size, contentType }，url 为可直接访问的地址。
+ * 返回 { url, path, privateFile, bizType, name, size, contentType }：
+ * url 是当前可访问地址（私有文件为短期签名，仅用于预览）；
+ * path 是库表应保存的持久引用（私有文件为 /api/v1/files/secure/...）。
  *
  * @param {File} file 文件
  * @param {string} bizType 业务类型，默认 product

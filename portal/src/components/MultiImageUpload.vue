@@ -71,7 +71,7 @@ async function handleUpload(options) {
   uploading.value = true;
   try {
     const info = await uploadFile(options.file, props.bizType);
-    emit("update:modelValue", [...props.modelValue, info.url]);
+    emit("update:modelValue", [...props.modelValue, info.path || info.url]);
     ElMessage.success("上传成功");
     return info;
   } finally {

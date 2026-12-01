@@ -400,8 +400,8 @@ async function handleSubmit() {
     await publishVideo({
       title: form.title.trim(),
       description: form.description.trim() || null,
-      cover: coverResult.url,
-      videoUrl: videoFile.url,
+      cover: coverResult.path || coverResult.url,
+      videoUrl: videoFile.path || videoFile.url,
       duration: form.duration,
     });
     ElMessage.success("已提交，等待平台审核");

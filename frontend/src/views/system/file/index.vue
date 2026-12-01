@@ -107,18 +107,24 @@
               <el-descriptions-item label="文件名">{{ uploaded.name }}</el-descriptions-item>
               <el-descriptions-item label="文件大小">{{ formatSize(uploaded.size) }}</el-descriptions-item>
               <el-descriptions-item label="MIME 类型">{{ uploaded.contentType || "-" }}</el-descriptions-item>
-              <el-descriptions-item label="访问地址">
+              <el-descriptions-item label="存储引用">
                 <div class="result__url">
                   <el-link type="primary" :href="mediaUrl(uploaded.url)" target="_blank">
-                    {{ uploaded.url }}
+                    {{ storageRef(uploaded) }}
                   </el-link>
-                  <el-button text type="primary" @click="copyUrl(uploaded.url)">复制</el-button>
+                  <el-button text type="primary" @click="copyUrl(storageRef(uploaded))">复制</el-button>
                 </div>
+              </el-descriptions-item>
+              <el-descriptions-item label="访问权限">
+                <el-tag v-if="uploaded.privateFile" type="warning" size="small" effect="plain">
+                  私有 · 签名地址 2 小时有效
+                </el-tag>
+                <span v-else>公开可读</span>
               </el-descriptions-item>
             </el-descriptions>
 
             <div class="result__actions">
-              <el-button icon="copy-document" @click="copyUrl(uploaded.url)">复制链接</el-button>
+              <el-button icon="copy-document" @click="copyUrl(storageRef(uploaded))">复制引用</el-button>
               <el-button icon="view" @click="openUrl(uploaded.url)">新窗口打开</el-button>
               <el-button
                 v-hasPerm="['file:delete']"
@@ -147,13 +153,19 @@
                 <el-tag size="small" effect="plain">{{ bizLabel(row.bizType) }}</el-tag>
               </template>
             </el-table-column>
+            <el-table-column label="权限" width="80" align="center">
+              <template #default="{ row }">
+                <el-tag v-if="row.privateFile" type="warning" size="small" effect="plain">私有</el-tag>
+                <span v-else class="text-xs text-[--el-text-color-secondary]">公开</span>
+              </template>
+            </el-table-column>
             <el-table-column label="大小" width="100" align="right">
               <template #default="{ row }">{{ formatSize(row.size) }}</template>
             </el-table-column>
             <el-table-column prop="time" label="上传时间" width="95" align="center" />
             <el-table-column label="操作" width="150" align="center">
               <template #default="{ row }">
-                <el-button text type="primary" @click="copyUrl(row.url)">复制</el-button>
+                <el-button text type="primary" @click="copyUrl(storageRef(row))">复制</el-button>
                 <el-button
                   v-hasPerm="['file:delete']"
                   text
@@ -268,6 +280,11 @@ function bizLabel(value: FileBizType) {
   return bizTypes.find((item) => item.value === value)?.label || value;
 }
 
+/** 库表应保存的持久引用：私有文件是 secure 路径，公开文件与访问地址一致 */
+function storageRef(file: { path?: string; url?: string }): string {
+  return file.path || file.url || "";
+}
+
 function handleBeforeUpload(file: UploadRawFile) {
   const ext = file.name.split(".").pop()?.toLowerCase() || "";
   if (!currentType.value.exts.includes(ext)) {
@@ -355,9 +372,10 @@ async function handleDelete(file: any) {
   } catch {
     return;
   }
-  await FileAPI.delete(file.url);
-  records.value = records.value.filter((item) => item.url !== file.url);
-  if (uploaded.value?.url === file.url) {
+  const storageKey = storageRef(file);
+  await FileAPI.delete(storageKey);
+  records.value = records.value.filter((item) => storageRef(item) !== storageKey);
+  if (uploaded.value && storageRef(uploaded.value) === storageKey) {
     uploaded.value = undefined;
   }
   ElMessage.success("文件已删除");

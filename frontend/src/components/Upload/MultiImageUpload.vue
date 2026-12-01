@@ -179,9 +179,10 @@ const handleSuccess = (fileInfo: FileInfo, uploadFile: UploadUserFile) => {
   ElMessage.success("上传成功");
   const index = fileList.value.findIndex((file) => file.uid === uploadFile.uid);
   if (index !== -1) {
+    // 预览用可访问地址，表单里存持久引用（私有文件两者不同）
     fileList.value[index].url = fileInfo.url;
     fileList.value[index].status = "success";
-    modelValue.value[index] = fileInfo.url;
+    modelValue.value[index] = fileInfo.path || fileInfo.url;
   }
 };
 

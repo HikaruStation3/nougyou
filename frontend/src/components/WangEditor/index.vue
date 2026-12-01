@@ -74,8 +74,9 @@ const editorConfig: Partial<IEditorConfig> = {
       customUpload(file: File, insertFn: InsertFnType) {
         // 上传图片（正文配图按商品图归档）
         FileAPI.uploadWithBizType(file, "product").then((res) => {
-          // 插入图片
-          insertFn(res.url, res.name, res.url);
+          // 插入图片（公开文件 path 与 url 相同，这里统一取持久引用）
+          const url = res.path || res.url;
+          insertFn(url, res.name, url);
         });
       },
     } as any,

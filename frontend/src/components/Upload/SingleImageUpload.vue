@@ -167,7 +167,8 @@ function handleDelete() {
  */
 const onSuccess = (fileInfo: FileInfo) => {
   ElMessage.success("上传成功");
-  modelValue.value = fileInfo.url;
+  // 私有文件返回的 url 是短期签名，库表/表单要存持久引用 path
+  modelValue.value = fileInfo.path || fileInfo.url;
 };
 
 /**

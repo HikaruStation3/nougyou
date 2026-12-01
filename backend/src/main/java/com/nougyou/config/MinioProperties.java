@@ -16,5 +16,10 @@ public class MinioProperties {
 
     private String accessKey;
     private String secretKey;
+
+    /** 公开桶：商品图、头像、短视频、演示素材，匿名可读 */
     private String bucket;
+
+    /** 私有桶：身份证、贫困证明等敏感材料，禁止匿名访问，仅下发短期签名地址 */
+    private String privateBucket;
 }

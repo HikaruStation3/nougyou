@@ -2,6 +2,8 @@ package com.nougyou.order.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.nougyou.aftersale.entity.AfterSale;
+import com.nougyou.aftersale.mapper.AfterSaleMapper;
 import com.nougyou.cart.entity.Cart;
 import com.nougyou.cart.mapper.CartMapper;
 import com.nougyou.common.api.ResultCode;
@@ -27,6 +29,7 @@ import com.nougyou.system.entity.SysDept;
 import com.nougyou.system.entity.SysUser;
 import com.nougyou.system.mapper.SysDeptMapper;
 import com.nougyou.system.mapper.SysUserMapper;
+import com.nougyou.wallet.service.WalletService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -58,8 +61,13 @@ public class OrderService {
 
     private static final int PAY_UNPAID = 0;
     private static final int PAY_PAID = 1;
-    /** 支付方式：1 微信 / 2 支付宝 / 3 模拟支付 */
+    private static final int PAY_REFUNDED = 2;
+    /** 0 待处理 / 1 处理中 */
+    private static final int AS_PENDING = 0;
+    private static final int AS_PROCESSING = 1;
+    /** 支付方式：1 微信 / 2 支付宝 / 3 模拟支付 / 4 余额支付 */
     private static final int PAY_TYPE_ALIPAY = 2;
+    private static final int PAY_TYPE_WALLET = 4;
     private static final int STATUS_UNPAID = 0;
     private static final int STATUS_UNSHIPPED = 1;
     private static final int STATUS_UNRECEIVED = 2;
@@ -77,6 +85,8 @@ public class OrderService {
     private final ProductMapper productMapper;
     private final SysUserMapper userMapper;
     private final SysDeptMapper deptMapper;
+    private final WalletService walletService;
+    private final AfterSaleMapper afterSaleMapper;
 
     /* ============================================================
      * API-052 提交订单
@@ -319,7 +329,17 @@ public class OrderService {
             OrderPageQuery query) {
         long pageNum = Math.max(query.getPageNum(), 1);
         long pageSize = Math.min(Math.max(query.getPageSize(), 1), MAX_PAGE_SIZE);
-        wrapper.orderByDesc(Order::getCreateTime).orderByDesc(Order::getId);
+        // 各状态按业务时间倒序：待发货/待收货看支付时间，已完成看收货（完成）时间，其余按下单时间
+        Integer status = query.getOrderStatus();
+        if (Integer.valueOf(STATUS_UNSHIPPED).equals(status)
+                || Integer.valueOf(STATUS_UNRECEIVED).equals(status)) {
+            wrapper.orderByDesc(Order::getPayTime);
+        } else if (Integer.valueOf(STATUS_FINISHED).equals(status)) {
+            wrapper.orderByDesc(Order::getFinishTime);
+        } else {
+            wrapper.orderByDesc(Order::getCreateTime);
+        }
+        wrapper.orderByDesc(Order::getId);
         Page<Order> page = orderMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
         return new PageResult<>(assemble(page.getRecords(), true), page.getTotal());
     }
@@ -355,8 +375,14 @@ public class OrderService {
                 || !Integer.valueOf(STATUS_UNPAID).equals(order.getOrderStatus())) {
             throw new BusinessException("该订单当前状态不可支付");
         }
+        int payType = form == null || form.getPayType() == null ? 3 : form.getPayType();
+        // 余额支付：先扣款再改单，扣款失败直接抛「余额不足」，订单保持待付款
+        if (payType == PAY_TYPE_WALLET) {
+            walletService.pay(buyerId, order.getPayAmount(), "ORDER", order.getId(),
+                    "订单支付 " + order.getOrderNo());
+        }
         order.setPayStatus(PAY_PAID);
-        order.setPayType(form == null || form.getPayType() == null ? 3 : form.getPayType());
+        order.setPayType(payType);
         order.setPayTime(LocalDateTime.now());
         order.setOrderStatus(STATUS_UNSHIPPED);
         orderMapper.updateById(order);
@@ -444,7 +470,9 @@ public class OrderService {
     }
 
     /**
-     * API-057 确认收货：待收货订单置为已完成。
+     * API-057 确认收货：待收货订单置为已完成，自营明细的货款当场进卖家钱包。
+     *
+     * <p>确认收货即售后入口关闭，因此这一步给卖家入账是安全的；有处理中的售后则不允许确认。</p>
      */
     @Transactional
     public OrderVO confirm(Long buyerId, Long id) {
@@ -452,10 +480,112 @@ public class OrderService {
         if (!Integer.valueOf(STATUS_UNRECEIVED).equals(order.getOrderStatus())) {
             throw new BusinessException("仅待收货订单可确认收货");
         }
+        if (hasOngoingAfterSale(id)) {
+            throw new BusinessException("该订单还有处理中的售后，请等售后处理完成后再确认收货");
+        }
+        finish(order);
+        return detail(buyerId, id);
+    }
+
+    /**
+     * 发货后 N 天仍未确认收货的订单，自动置为已完成。
+     *
+     * <p>存在的原因：委托结算只认「已确认收货」的订单，买家一直不点确认，这笔代销会永远结不掉。
+     * 有处理中售后的订单跳过——售后没结案就确认收货，会出现「钱已结算、退款仍在处理」的错账。
+     * days 传 0 可用于演示当场确认。</p>
+     *
+     * @param days 发货后天数，0 表示所有已发货未收货的订单一律确认
+     * @return 本次自动完成的订单数
+     */
+    @Transactional
+    public int autoConfirmReceived(int days) {
+        LocalDateTime deadline = LocalDateTime.now().minusDays(Math.max(days, 0));
+        List<Order> pending = orderMapper.selectList(Wrappers.<Order>lambdaQuery()
+                .eq(Order::getOrderStatus, STATUS_UNRECEIVED)
+                .isNotNull(Order::getShipTime)
+                .le(Order::getShipTime, deadline));
+        int confirmed = 0;
+        for (Order order : pending) {
+            if (hasOngoingAfterSale(order.getId())) {
+                log.info("订单 {} 有处理中的售后，暂不自动确认收货", order.getOrderNo());
+                continue;
+            }
+            finish(order);
+            confirmed++;
+            log.info("订单 {} 发货已满 {} 天未确认收货，自动完成", order.getOrderNo(), days);
+        }
+        return confirmed;
+    }
+
+    /**
+     * 发货超时自动取消：已支付但商家超过 N 天未发货的订单，取消并把钱退回买家钱包。
+     *
+     * <p>不处理这类订单，买家的钱会一直压在平台，既进不了结算也退不回去。</p>
+     *
+     * @param days 付款后天数，0 表示所有待发货订单一律取消
+     * @return 本次取消的订单数
+     */
+    @Transactional
+    public int autoCancelUnshipped(int days) {
+        LocalDateTime deadline = LocalDateTime.now().minusDays(Math.max(days, 0));
+        List<Order> pending = orderMapper.selectList(Wrappers.<Order>lambdaQuery()
+                .eq(Order::getOrderStatus, STATUS_UNSHIPPED)
+                .eq(Order::getPayStatus, PAY_PAID)
+                .isNotNull(Order::getPayTime)
+                .le(Order::getPayTime, deadline));
+        int canceled = 0;
+        for (Order order : pending) {
+            order.setOrderStatus(STATUS_CANCELED);
+            order.setPayStatus(PAY_REFUNDED);
+            orderMapper.updateById(order);
+            for (OrderItem item : itemsOf(order.getId())) {
+                referenceMapper.restoreStock(item.getProductId(),
+                        item.getQuantity() == null ? 0 : item.getQuantity());
+            }
+            walletService.refund(order.getBuyerId(), order.getPayAmount(), "ORDER", order.getId(),
+                    "商家超时未发货，系统自动取消退款");
+            canceled++;
+            log.info("订单 {} 超过 {} 天未发货，已自动取消并退款 {}", order.getOrderNo(), days, order.getPayAmount());
+        }
+        return canceled;
+    }
+
+    /** 是否存在待处理 / 处理中的售后 */
+    private boolean hasOngoingAfterSale(Long orderId) {
+        return afterSaleMapper.exists(Wrappers.<AfterSale>lambdaQuery()
+                .eq(AfterSale::getOrderId, orderId)
+                .in(AfterSale::getStatus, AS_PENDING, AS_PROCESSING));
+    }
+
+    /** 置为已完成，并把自营明细的货款结算给卖家 */
+    private void finish(Order order) {
         order.setOrderStatus(STATUS_FINISHED);
         order.setFinishTime(LocalDateTime.now());
         orderMapper.updateById(order);
-        return detail(buyerId, id);
+        creditSelfOperated(order);
+    }
+
+    /**
+     * 自营货款直接进卖家钱包：买家已付、售后窗口在确认收货时关闭，钱可以当场给。
+     * 代销明细不在这里入账，它们走委托结算的逐笔挂账。
+     */
+    private void creditSelfOperated(Order order) {
+        BigDecimal goods = BigDecimal.ZERO;
+        for (OrderItem item : itemsOf(order.getId())) {
+            if (item.getEntrustId() == null && item.getSubtotal() != null) {
+                goods = goods.add(item.getSubtotal());
+            }
+        }
+        if (goods.signum() <= 0) {
+            return;
+        }
+        BigDecimal refunded = referenceMapper.sumSelfOperatedRefund(order.getId());
+        BigDecimal net = goods.subtract(refunded == null ? BigDecimal.ZERO : refunded);
+        if (net.signum() <= 0) {
+            return;
+        }
+        walletService.income(order.getFarmerId(), net, "ORDER", order.getId(),
+                "自营货款到账 · 订单 " + order.getOrderNo());
     }
 
     /* ============================================================
@@ -552,9 +682,9 @@ public class OrderService {
                     .afterSaleStatus(afterSaleStatus.get(item.getId()))
                     .build()).toList();
 
+            // 售后窗口只在「待收货」开放：确认收货后入口关闭，与结算口径对齐
             boolean afterSaleAllowed = Integer.valueOf(PAY_PAID).equals(order.getPayStatus())
-                    && (Integer.valueOf(STATUS_UNRECEIVED).equals(order.getOrderStatus())
-                    || Integer.valueOf(STATUS_FINISHED).equals(order.getOrderStatus()))
+                    && Integer.valueOf(STATUS_UNRECEIVED).equals(order.getOrderStatus())
                     && items.stream().noneMatch(item -> {
                         Integer status = afterSaleStatus.get(item.getId());
                         return status != null && (status == 0 || status == 1);
@@ -634,6 +764,28 @@ public class OrderService {
             return null;
         }
         return StringUtils.hasText(user.getNickname()) ? user.getNickname() : user.getUsername();
+    }
+
+    /**
+     * 收银台展示用的商家名称：优先店铺名，其次农户昵称。
+     * 支付宝收银台的「收款方」由应用签约主体决定、无法按订单改，
+     * 因此把店铺名放进订单标题（subject），让买家在收银台能看出是哪家农户。
+     */
+    public String merchantNameOf(Order order) {
+        if (order == null || order.getFarmerId() == null) {
+            return null;
+        }
+        SysUser farmer = userMapper.selectById(order.getFarmerId());
+        if (farmer == null) {
+            return null;
+        }
+        if (farmer.getDeptId() != null) {
+            SysDept dept = deptMapper.selectById(farmer.getDeptId());
+            if (dept != null && StringUtils.hasText(dept.getName())) {
+                return dept.getName();
+            }
+        }
+        return displayName(farmer);
     }
 
     /**

@@ -12,7 +12,9 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URLEncoder;
@@ -66,6 +68,16 @@ public class OrderAdminController {
                 .contentType(MediaType.parseMediaType(
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(body);
+    }
+
+    /**
+     * 手工触发一次「发货超时自动确认收货」。
+     * days 默认 7；传 0 表示把所有"已发货未收货"的订单立即确认完成（演示 / 补数据用）。
+     */
+    @PostMapping("/auto-confirm")
+    @PreAuthorize("hasAuthority('order:adminList')")
+    public ApiResponse<Integer> autoConfirm(@RequestParam(defaultValue = "7") int days) {
+        return ApiResponse.ok(orderService.autoConfirmReceived(days));
     }
 
     /** 把本次导出的筛选条件写进文件标题下方，便于核对这份表和页面查询口径是否一致 */

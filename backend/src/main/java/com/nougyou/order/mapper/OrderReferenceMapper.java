@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -44,6 +45,15 @@ public interface OrderReferenceMapper {
             + "AND (SELECT COUNT(*) FROM entrust_sale x WHERE x.product_id = #{productId} AND x.status = 1) = 1 "
             + "ORDER BY id DESC LIMIT 1")
     ActiveEntrustRow findSingleActiveEntrust(@Param("productId") Long productId);
+
+    /**
+     * 自营明细（无委托关系）已完成售后的退款总额。
+     * 确认收货时按「自营货款 - 这部分退款」给卖家入账，避免退过的钱再发一次。
+     */
+    @Select("SELECT IFNULL(SUM(a.refund_amount), 0) FROM after_sale a "
+            + "JOIN order_item oi ON oi.id = a.order_item_id "
+            + "WHERE a.order_id = #{orderId} AND a.status = 2 AND oi.entrust_id IS NULL")
+    BigDecimal sumSelfOperatedRefund(@Param("orderId") Long orderId);
 
     /**
      * 批量查询订单明细的售后状态，同一明细取最新一条记录。

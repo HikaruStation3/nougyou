@@ -22,6 +22,7 @@ import com.nougyou.system.entity.SysDept;
 import com.nougyou.system.entity.SysUser;
 import com.nougyou.system.mapper.SysDeptMapper;
 import com.nougyou.system.mapper.SysUserMapper;
+import com.nougyou.wallet.service.WalletService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -67,6 +68,8 @@ public class AfterSaleService {
     private static final int PAY_PAID = 1;
     private static final int PAY_REFUNDED = 2;
     private static final int ORDER_UNPAID = 0;
+    /** 2 待收货：售后只在这个阶段开放，确认收货后入口关闭 */
+    private static final int ORDER_UNRECEIVED = 2;
     private static final int ORDER_CANCELED = 4;
 
     private static final int MAX_PAGE_SIZE = 100;
@@ -77,6 +80,7 @@ public class AfterSaleService {
     private final OrderItemMapper orderItemMapper;
     private final SysUserMapper userMapper;
     private final SysDeptMapper deptMapper;
+    private final WalletService walletService;
 
     /* ============================================================
      * API-061 提交售后申请
@@ -94,9 +98,10 @@ public class AfterSaleService {
         if (!Integer.valueOf(PAY_PAID).equals(order.getPayStatus())) {
             throw new BusinessException("仅已支付订单可申请售后");
         }
-        if (Integer.valueOf(ORDER_UNPAID).equals(order.getOrderStatus())
-                || Integer.valueOf(ORDER_CANCELED).equals(order.getOrderStatus())) {
-            throw new BusinessException("该订单当前状态不可申请售后");
+        // 售后窗口与结算窗口对齐：只在「已发货待收货」期间受理，确认收货后入口关闭。
+        // 否则会出现「已结算打款、买家事后又退款」，平台只能去追款。
+        if (!Integer.valueOf(ORDER_UNRECEIVED).equals(order.getOrderStatus())) {
+            throw new BusinessException("仅待收货订单可申请售后，确认收货后售后入口已关闭");
         }
 
         OrderItem item = orderItemMapper.selectById(form.getOrderItemId());
@@ -325,6 +330,11 @@ public class AfterSaleService {
             if (quantity > 0 && item.getProductId() != null) {
                 referenceMapper.restoreStock(item.getProductId(), quantity);
             }
+        }
+        // 退款原路退回买家钱包；换货/咨询金额为 0，不会产生流水
+        if (refundType && actual.compareTo(BigDecimal.ZERO) > 0) {
+            walletService.refund(afterSale.getBuyerId(), actual, "AFTER_SALE", afterSale.getId(),
+                    "售后退款 " + afterSale.getAfterSaleNo());
         }
         refreshOrderPayStatus(afterSale.getOrderId());
         log.info("售后 {} 已受理退款 ￥{}，处理人 {}", afterSale.getAfterSaleNo(), actual, handleUserId);

@@ -51,6 +51,10 @@ public class NoticeService {
     private static final int REVOKED = -1;
     private static final int TARGET_ALL = 1;
     private static final int TARGET_SPECIFIED = 2;
+    /** 系统自动通知的发布人，取内置管理员账号 */
+    private static final long SYSTEM_PUBLISHER = 1L;
+    private static final int TYPE_NOTICE = 1;
+    private static final String LEVEL_NORMAL = "L";
     private static final long MAX_PAGE_SIZE = 100;
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -107,6 +111,26 @@ public class NoticeService {
         noticeMapper.insert(notice);
         saveTargets(notice.getId(), notice.getTargetType(), form.getTargetUserIds());
         return notice.getId();
+    }
+
+    /**
+     * 系统向单个用户推送一条通知并直接发布，用于结算到账、订单超时等业务事件。
+     * <p>标题与正文均由调用方给出，接收人只看到自己这一条，不会出现在其他用户的通知列表里。</p>
+     */
+    @Transactional
+    public void sendToUser(Long userId, String title, String content) {
+        if (userId == null || !StringUtils.hasText(title)) {
+            return;
+        }
+        NoticeForm form = new NoticeForm();
+        form.setTitle(title);
+        form.setContent(content);
+        form.setType(TYPE_NOTICE);
+        form.setLevel(LEVEL_NORMAL);
+        form.setTargetType(TARGET_SPECIFIED);
+        form.setTargetUserIds(List.of(userId));
+        Long id = create(form, SYSTEM_PUBLISHER);
+        publish(id, SYSTEM_PUBLISHER);
     }
 
     @Transactional

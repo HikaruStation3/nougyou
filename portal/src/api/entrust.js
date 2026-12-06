@@ -39,3 +39,11 @@ export function getEntrustStat(id) {
 export function getEntrustSettlements(id, params) {
   return http.get(`/entrusts/${id}/settlements`, { params });
 }
+
+/**
+ * 商家一键结算：把该关系下所有待分账的代销款一次结清，出单即入双方钱包。
+ * 同一关系同一天只允许发起一次。
+ */
+export function advanceSettle(id) {
+  return http.post(`/entrusts/${id}/advance-settle`);
+}

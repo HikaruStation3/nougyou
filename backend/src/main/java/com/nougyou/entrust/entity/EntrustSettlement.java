@@ -20,6 +20,10 @@ public class EntrustSettlement {
     private Long entrustId;
     /** 结算月份 yyyy-MM */
     private String settleMonth;
+    /** 1 周期结算 / 2 提前结算 */
+    private Integer settleType;
+    /** 同月同类型序号，提前结算同月可能出多张 */
+    private Integer settleSeq;
     private Integer saleQty;
     private BigDecimal saleAmount;
     private Integer refundQty;
@@ -30,6 +34,9 @@ public class EntrustSettlement {
     private BigDecimal agentIncome;
     /** 0 待结算 / 1 已结算 */
     private Integer status;
+    /** 0 待入账 / 1 已入钱包 */
+    private Integer payStatus;
+    private LocalDateTime payTime;
     private LocalDateTime settleTime;
     private LocalDateTime createTime;
 }

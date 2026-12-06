@@ -13,6 +13,7 @@ import com.nougyou.entrust.dto.EntrustStatVO;
 import com.nougyou.entrust.dto.EntrustVO;
 import com.nougyou.entrust.dto.SettlementVO;
 import com.nougyou.entrust.dto.row.SettlementSumRow;
+import com.nougyou.entrust.entity.EntrustReceivable;
 import com.nougyou.entrust.entity.EntrustSale;
 import com.nougyou.entrust.entity.EntrustSettlement;
 import com.nougyou.entrust.mapper.EntrustReferenceMapper;
@@ -20,6 +21,7 @@ import com.nougyou.entrust.mapper.EntrustSaleMapper;
 import com.nougyou.entrust.mapper.EntrustSettlementMapper;
 import com.nougyou.product.entity.Product;
 import com.nougyou.product.mapper.ProductMapper;
+import com.nougyou.notice.service.NoticeService;
 import com.nougyou.security.SecurityUtils;
 import com.nougyou.system.entity.SysDept;
 import com.nougyou.system.entity.SysRole;
@@ -27,6 +29,7 @@ import com.nougyou.system.entity.SysUser;
 import com.nougyou.system.mapper.SysDeptMapper;
 import com.nougyou.system.mapper.SysRoleMapper;
 import com.nougyou.system.mapper.SysUserMapper;
+import com.nougyou.wallet.service.WalletService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +39,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,15 +61,24 @@ public class EntrustService {
     private static final int STATUS_TERMINATED = 2;
     private static final int STATUS_REJECTED = 3;
     private static final int SETTLEMENT_SETTLED = 1;
+    private static final int SETTLEMENT_PAID = 1;
+    /** 1 周期结算 / 2 提前结算 */
+    private static final int SETTLE_TYPE_PERIOD = 1;
+    private static final int SETTLE_TYPE_ADVANCE = 2;
+    /** 一键结算的区间起点：把所有历史未结明细一次收走 */
+    private static final LocalDate EPOCH_DAY = LocalDate.of(2000, 1, 1);
     private static final int MAX_PAGE_SIZE = 100;
 
     private final EntrustSaleMapper entrustMapper;
     private final EntrustSettlementMapper settlementMapper;
     private final EntrustReferenceMapper referenceMapper;
+    private final EntrustReceivableService receivableService;
     private final ProductMapper productMapper;
     private final SysUserMapper userMapper;
     private final SysDeptMapper deptMapper;
     private final SysRoleMapper roleMapper;
+    private final WalletService walletService;
+    private final NoticeService noticeService;
 
     /* ============================================================
      * API-087 建立委托关系
@@ -259,36 +272,104 @@ public class EntrustService {
      * API-095 生成月度结算单
      * ============================================================ */
 
+    /* ============================================================
+     * API-095 结算：周期结算（管理员 / 定时任务）与提前结算（商家一键结）
+     * ============================================================ */
+
     /**
-     * 按分成比例生成月度结算单；同一关系同一月份只允许生成一次。
-     * 生成即视为平台已结算，后续如需打款流程可再把 status 置回 0。
+     * 手工生成某月结算单：只结该月已确认收货、尚未核销的代销款。
      */
     @Transactional
     public SettlementVO settle(Long id, String settleMonth) {
         EntrustSale entrust = requireEntrust(id);
-        boolean exists = settlementMapper.exists(Wrappers.<EntrustSettlement>lambdaQuery()
-                .eq(EntrustSettlement::getEntrustId, id)
-                .eq(EntrustSettlement::getSettleMonth, settleMonth));
-        if (exists) {
-            throw new BusinessException("该委托关系 " + settleMonth + " 的结算单已生成，请勿重复结算");
+        LocalDate from = parseMonthStart(settleMonth);
+        return settlePeriod(entrust, settleMonth, from, from.plusMonths(1).minusDays(1), SETTLE_TYPE_PERIOD);
+    }
+
+    /**
+     * 区间结算：单月与季度共用，区间首尾均为 yyyy-MM（含首尾月）。
+     */
+    @Transactional
+    public SettlementVO settleRange(Long id, String label, String fromMonth, String toMonth) {
+        EntrustSale entrust = requireEntrust(id);
+        return settlePeriod(entrust, label, parseMonthStart(fromMonth),
+                parseMonthStart(toMonth).plusMonths(1).minusDays(1), SETTLE_TYPE_PERIOD);
+    }
+
+    /**
+     * 区间内是否还有待分账的代销款，供定时任务跳过空周期，避免刷出空结算单。
+     */
+    public boolean hasBusiness(Long id, String fromMonth, String toMonth) {
+        return !receivableService.pending(id, parseMonthStart(fromMonth),
+                parseMonthStart(toMonth).plusMonths(1).minusDays(1)).isEmpty();
+    }
+
+    /**
+     * 商家一键结算：受托方自己把该关系下所有待分账的代销款一次结清。
+     *
+     * <p>不受「每月几号」限制，也没有金额门槛，同一天可多次发起（每次只结当时还未核销的明细，
+     * 没有新成交时会直接提示无可结金额）；结过的明细会被标记，后续周期结算不会重复计算。</p>
+     */
+    @Transactional
+    public SettlementVO advanceSettle(Long currentUserId, Long id) {
+        EntrustSale entrust = requireEntrust(id);
+        if (!currentUserId.equals(entrust.getAgentUserId())) {
+            throw new BusinessException(ResultCode.PERMISSION_DENIED, "只有受托方可以发起一键结算");
+        }
+        if (Integer.valueOf(STATUS_PENDING).equals(entrust.getStatus())
+                || Integer.valueOf(STATUS_REJECTED).equals(entrust.getStatus())) {
+            throw new BusinessException("委托关系尚未生效，无法结算");
+        }
+        LocalDate today = LocalDate.now();
+        String label = today.format(DateTimeFormatter.ofPattern("yyyy-MM"));
+        return settlePeriod(entrust, label, EPOCH_DAY, today, SETTLE_TYPE_ADVANCE);
+    }
+
+    /**
+     * 结算核心：把区间内「待分账」的应收明细汇总成一张结算单，并立即给双方钱包入账。
+     *
+     * <p>金额以明细汇总为准，避免任何区间汇总的重复计算；核销过的明细不会再进入下一张单。</p>
+     */
+    @Transactional
+    public SettlementVO settlePeriod(EntrustSale entrust, String label,
+                                     LocalDate from, LocalDate to, int settleType) {
+        Long id = entrust.getId();
+        receivableService.sync(id);
+        receivableService.refreshPending(id);
+
+        List<EntrustReceivable> rows = receivableService.pending(id, from, to);
+        if (rows.isEmpty()) {
+            throw new BusinessException("该委托关系 " + label + " 没有待结算的代销款");
         }
 
-        SettlementSumRow sale = referenceMapper.sumMonthSale(id, settleMonth);
-        SettlementSumRow refund = referenceMapper.sumMonthRefund(id, settleMonth);
-        int saleQty = sale == null || sale.getQty() == null ? 0 : sale.getQty();
-        BigDecimal saleAmount = sale == null || sale.getAmount() == null ? BigDecimal.ZERO : sale.getAmount();
-        int refundQty = refund == null || refund.getQty() == null ? 0 : refund.getQty();
-        BigDecimal refundAmount = refund == null || refund.getAmount() == null ? BigDecimal.ZERO : refund.getAmount();
+        int saleQty = 0;
+        int refundQty = 0;
+        BigDecimal saleAmount = BigDecimal.ZERO;
+        BigDecimal refundAmount = BigDecimal.ZERO;
+        BigDecimal agentIncome = BigDecimal.ZERO;
+        for (EntrustReceivable row : rows) {
+            saleQty++;
+            saleAmount = saleAmount.add(zero(row.getSaleAmount()));
+            refundAmount = refundAmount.add(zero(row.getRefundAmount()));
+            agentIncome = agentIncome.add(zero(row.getAgentShare()));
+            if (zero(row.getRefundAmount()).signum() > 0) {
+                refundQty++;
+            }
+        }
+        // 委托方所得用「净额 - 受托方」倒推，保证两者相加严格等于净额，不会被四舍五入吃掉一分钱
+        BigDecimal entrustIncome = saleAmount.subtract(refundAmount).subtract(agentIncome);
 
-        BigDecimal net = saleAmount.subtract(refundAmount);
-        BigDecimal ratio = entrust.getSplitRatio() == null ? BigDecimal.ZERO : entrust.getSplitRatio();
-        BigDecimal agentIncome = net.multiply(ratio)
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        BigDecimal entrustIncome = net.subtract(agentIncome);
+        int seq = settlementMapper.selectCount(Wrappers.<EntrustSettlement>lambdaQuery()
+                .eq(EntrustSettlement::getEntrustId, id)
+                .eq(EntrustSettlement::getSettleMonth, label)
+                .eq(EntrustSettlement::getSettleType, settleType)).intValue() + 1;
 
+        LocalDateTime now = LocalDateTime.now();
         EntrustSettlement settlement = new EntrustSettlement();
         settlement.setEntrustId(id);
-        settlement.setSettleMonth(settleMonth);
+        settlement.setSettleMonth(label);
+        settlement.setSettleType(settleType);
+        settlement.setSettleSeq(seq);
         settlement.setSaleQty(saleQty);
         settlement.setSaleAmount(saleAmount);
         settlement.setRefundQty(refundQty);
@@ -296,10 +377,34 @@ public class EntrustService {
         settlement.setEntrustIncome(entrustIncome);
         settlement.setAgentIncome(agentIncome);
         settlement.setStatus(SETTLEMENT_SETTLED);
-        settlement.setSettleTime(LocalDateTime.now());
+        settlement.setPayStatus(SETTLEMENT_PAID);
+        settlement.setSettleTime(now);
+        settlement.setPayTime(now);
         settlementMapper.insert(settlement);
-        return toSettlementVO(settlementMapper.selectById(settlement.getId()), entrust,
-                productName(entrust.getProductId()));
+
+        receivableService.markSettled(rows, settlement.getId());
+        payout(settlement, entrust, label);
+        return toSettlementVO(settlement, entrust, productName(entrust.getProductId()));
+    }
+
+    /**
+     * 出单即入账：委托方与受托方钱包各入一笔；委托方额外收到一条到账通知，只发一次。
+     */
+    private void payout(EntrustSettlement settlement, EntrustSale entrust, String label) {
+        String productName = productName(entrust.getProductId());
+        String settleNo = "JS" + settlement.getId();
+        if (zero(settlement.getEntrustIncome()).signum() > 0) {
+            walletService.income(entrust.getEntrustUserId(), settlement.getEntrustIncome(),
+                    "ENTRUST_SETTLE", settlement.getId(), "委托分成 · " + label + " · " + settleNo);
+            noticeService.sendToUser(entrust.getEntrustUserId(), "委托分成已到账",
+                    "你在「" + productName + "」上的代销分成 ￥"
+                            + settlement.getEntrustIncome().toPlainString()
+                            + " 已到账（" + label + " 结算单 " + settleNo + "）。");
+        }
+        if (zero(settlement.getAgentIncome()).signum() > 0) {
+            walletService.income(entrust.getAgentUserId(), settlement.getAgentIncome(),
+                    "ENTRUST_SETTLE", settlement.getId(), "代销分成 · " + label + " · " + settleNo);
+        }
     }
 
     /* ============================================================
@@ -336,6 +441,22 @@ public class EntrustService {
     /* ============================================================
      * 内部方法
      * ============================================================ */
+
+    /**
+     * 结算标识 yyyy-MM → 该月 1 号；格式非法直接报业务错误，避免静默算出空单。
+     */
+    private LocalDate parseMonthStart(String month) {
+        try {
+            return YearMonth.parse(month.trim()).atDay(1);
+        } catch (RuntimeException e) {
+            throw new BusinessException("结算月份格式应为 yyyy-MM");
+        }
+    }
+
+    private static BigDecimal zero(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                : value.setScale(2, RoundingMode.HALF_UP);
+    }
 
     private EntrustSale requireEntrust(Long id) {
         EntrustSale entrust = entrustMapper.selectById(id);
@@ -405,6 +526,8 @@ public class EntrustService {
                 .entrustNo(entrust.getEntrustNo())
                 .productName(productName)
                 .settleMonth(settlement.getSettleMonth())
+                .settleType(settlement.getSettleType())
+                .settleSeq(settlement.getSettleSeq())
                 .saleQty(settlement.getSaleQty())
                 .saleAmount(settlement.getSaleAmount())
                 .refundQty(settlement.getRefundQty())
@@ -412,6 +535,8 @@ public class EntrustService {
                 .entrustIncome(settlement.getEntrustIncome())
                 .agentIncome(settlement.getAgentIncome())
                 .status(settlement.getStatus())
+                .payStatus(settlement.getPayStatus())
+                .payTime(settlement.getPayTime())
                 .settleTime(settlement.getSettleTime())
                 .build();
     }

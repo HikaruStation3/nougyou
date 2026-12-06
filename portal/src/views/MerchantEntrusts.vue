@@ -58,7 +58,7 @@
             {{ row.startDate || "-" }} ~ {{ row.endDate || "长期" }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="230" align="center" fixed="right">
+        <el-table-column label="操作" width="290" align="center" fixed="right">
           <template #default="{ row }">
             <template v-if="tab === 'received' && row.status === 0">
               <el-button type="success" link @click="handleAccept(row)">接受</el-button>
@@ -66,6 +66,13 @@
             </template>
             <el-button type="primary" link @click="openStat(row)">统计</el-button>
             <el-button type="primary" link @click="openSettlements(row)">结算单</el-button>
+            <el-button
+              v-if="tab === 'received' && (row.status === 1 || row.status === 2)"
+              type="success"
+              link
+              @click="handleAdvanceSettle(row)"
+              >一键结算</el-button
+            >
             <el-button
               v-if="row.status === 0 || row.status === 1"
               type="danger"
@@ -164,21 +171,32 @@
           <el-descriptions-item label="商品累计销量">{{ stat.totalSaleCount ?? 0 }}</el-descriptions-item>
           <el-descriptions-item label="代销销量">{{ stat.saleQty ?? 0 }}</el-descriptions-item>
           <el-descriptions-item label="代销销售额">￥{{ money(stat.saleAmount) }}</el-descriptions-item>
+          <el-descriptions-item label="在途件数（未完成）">{{ stat.transitQty ?? 0 }}</el-descriptions-item>
+          <el-descriptions-item label="在途金额（未完成）">￥{{ money(stat.transitAmount) }}</el-descriptions-item>
           <el-descriptions-item label="退单件数">{{ stat.refundQty ?? 0 }}</el-descriptions-item>
           <el-descriptions-item label="退款金额">￥{{ money(stat.refundAmount) }}</el-descriptions-item>
           <el-descriptions-item label="委托方分成收入">￥{{ money(stat.entrustIncome) }}</el-descriptions-item>
           <el-descriptions-item label="受托方分成收入">￥{{ money(stat.agentIncome) }}</el-descriptions-item>
         </el-descriptions>
         <p class="stat-tip">
-          统计数据来自视图 v_entrust_sale_stat，委托方与受托方看到完全一致的结果。
+          销量与销售额只统计<strong>买家已确认收货（已完成）</strong>的订单，退款按已完成售后扣减，
+          这两项才是分成与结算的依据；在途为已付款但尚未完成的订单，仅作参考、不参与分成。
+        </p>
+        <p class="stat-tip">
+          数据来自视图 v_entrust_sale_stat，委托方与受托方看到完全一致的结果。
         </p>
       </template>
     </el-dialog>
 
     <el-dialog v-model="settlementVisible" title="委托结算单" width="760px">
-      <el-empty v-if="!settlements.length" description="暂无结算单，待管理员按月生成" />
+      <el-empty v-if="!settlements.length" description="暂无结算单，可点「一键结算」或等周期自动结算" />
       <el-table v-else :data="settlements" border>
-        <el-table-column prop="settleMonth" label="月份" width="100" />
+        <el-table-column label="结算月份" width="150">
+          <template #default="{ row }">
+            {{ row.settleMonth }}
+            <el-tag v-if="row.settleType === 2" type="warning" size="small" effect="plain">提前</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="saleQty" label="销量" width="80" align="center" />
         <el-table-column label="销售额" width="110" align="right">
           <template #default="{ row }">￥{{ money(row.saleAmount) }}</template>
@@ -195,8 +213,8 @@
         </el-table-column>
         <el-table-column label="状态" width="90" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.status === 1 ? 'success' : 'warning'" effect="plain">
-              {{ row.status === 1 ? "已结算" : "待结算" }}
+            <el-tag :type="row.payStatus === 1 ? 'success' : 'warning'" effect="plain">
+              {{ row.payStatus === 1 ? "已入账" : "待入账" }}
             </el-tag>
           </template>
         </el-table-column>
@@ -209,6 +227,7 @@
 import { onMounted, reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
+  advanceSettle,
   confirmEntrust,
   createEntrust,
   getEntrustAgents,
@@ -355,6 +374,25 @@ async function handleAccept(row) {
   }
   await confirmEntrust(row.id, { agree: true });
   ElMessage.success("已接受委托，关系即时生效");
+  await loadList();
+}
+
+async function handleAdvanceSettle(row) {
+  try {
+    await ElMessageBox.confirm(
+      `将把「${row.productName}」所有已确认收货、尚未结算的代销款一次结清，` +
+        `并立即打到你与委托方的钱包。同一关系每天只能结算一次，是否继续？`,
+      "一键结算",
+      { type: "warning", confirmButtonText: "立即结算", cancelButtonText: "取消" }
+    );
+  } catch {
+    return;
+  }
+  const result = await advanceSettle(row.id);
+  ElMessage.success(
+    `结算完成：销售额 ￥${money(result.saleAmount)}，你 ￥${money(result.agentIncome)} / ` +
+      `委托方 ￥${money(result.entrustIncome)}，已入双方钱包`
+  );
   await loadList();
 }
 

@@ -25,6 +25,9 @@ public class EntrustStatVO {
     private Integer entrustStatus;
     private Integer saleQty;
     private BigDecimal saleAmount;
+    /** 在途：已支付但未完成（待发货 / 待收货 / 售后中），不计入结算 */
+    private Integer transitQty;
+    private BigDecimal transitAmount;
     private Integer refundQty;
     private BigDecimal refundAmount;
     private BigDecimal entrustIncome;

@@ -101,4 +101,14 @@ public class EntrustController {
         return ApiResponse.ok(entrustService.settlementPage(
                 SecurityUtils.currentUser().userId(), id, settleMonth, pageNum, pageSize));
     }
+
+    /**
+     * 商家一键结算：受托方把该关系下所有待分账的代销款一次结清，不受结算日与金额门槛限制，
+     * 同一关系同一天只允许发起一次。出单即入账（双方钱包）。
+     */
+    @PostMapping("/{id}/advance-settle")
+    @PreAuthorize("hasAuthority('entrust:settlement')")
+    public ApiResponse<SettlementVO> advanceSettle(@PathVariable Long id) {
+        return ApiResponse.ok(entrustService.advanceSettle(SecurityUtils.currentUser().userId(), id));
+    }
 }

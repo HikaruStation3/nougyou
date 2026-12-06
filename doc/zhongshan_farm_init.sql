@@ -475,7 +475,7 @@ CREATE TABLE `entrust_sale` (
   `agent_user_id`   BIGINT       NOT NULL                COMMENT '受托方用户ID（代销农户商家）',
   `product_id`      BIGINT       NOT NULL                COMMENT '被委托商品ID',
   `split_ratio`     DECIMAL(5,2) NOT NULL DEFAULT 20.00  COMMENT '受托方分成比例（%），FR-023',
-  `settle_cycle`    TINYINT      NOT NULL DEFAULT 2      COMMENT '结算周期 1按单 2按月 3按季',
+  `settle_cycle`    TINYINT      NOT NULL DEFAULT 1      COMMENT '结算周期 1按月 2按季 3按单',
   `agreement_desc`  VARCHAR(500)          DEFAULT NULL   COMMENT '分成方案约定说明',
   `start_date`      DATE                  DEFAULT NULL   COMMENT '生效开始日',
   `end_date`        DATE                  DEFAULT NULL   COMMENT '生效结束日',
@@ -495,6 +495,8 @@ CREATE TABLE `entrust_settlement` (
   `id`             BIGINT        NOT NULL AUTO_INCREMENT COMMENT '结算ID',
   `entrust_id`     BIGINT        NOT NULL                COMMENT '委托关系ID',
   `settle_month`   VARCHAR(7)    NOT NULL                COMMENT '结算月份 yyyy-MM',
+  `settle_type`    TINYINT       NOT NULL DEFAULT 1      COMMENT '1周期结算 2提前结算',
+  `settle_seq`     INT           NOT NULL DEFAULT 1      COMMENT '同月同类型序号',
   `sale_qty`       INT           NOT NULL DEFAULT 0      COMMENT '销量',
   `sale_amount`    DECIMAL(10,2) NOT NULL DEFAULT 0      COMMENT '销售额',
   `refund_qty`     INT           NOT NULL DEFAULT 0      COMMENT '退单数量',
@@ -502,11 +504,38 @@ CREATE TABLE `entrust_settlement` (
   `entrust_income` DECIMAL(10,2) NOT NULL DEFAULT 0      COMMENT '委托方应得',
   `agent_income`   DECIMAL(10,2) NOT NULL DEFAULT 0      COMMENT '受托方应得',
   `status`         TINYINT       NOT NULL DEFAULT 0      COMMENT '0待结算 1已结算',
+  `pay_status`     TINYINT       NOT NULL DEFAULT 1      COMMENT '0待入账 1已入钱包',
+  `pay_time`       DATETIME               DEFAULT NULL   COMMENT '钱包入账时间',
   `settle_time`    DATETIME               DEFAULT NULL   COMMENT '结算时间',
   `create_time`    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_entrust_month` (`entrust_id`,`settle_month`)
+  UNIQUE KEY `uk_entrust_period` (`entrust_id`,`settle_month`,`settle_type`,`settle_seq`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='委托销售结算表（FR-024/025）';
+
+/* 委托代销应收明细：每笔确认收货的订单明细挂一条，结算按行核销 */
+CREATE TABLE `entrust_receivable` (
+  `id`              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '应收明细ID',
+  `entrust_id`      BIGINT        NOT NULL                COMMENT '委托关系ID',
+  `order_id`        BIGINT        NOT NULL                COMMENT '订单ID',
+  `order_item_id`   BIGINT        NOT NULL                COMMENT '订单明细ID',
+  `product_id`      BIGINT                 DEFAULT NULL   COMMENT '商品ID',
+  `entrust_user_id` BIGINT        NOT NULL                COMMENT '委托方（收分成）',
+  `agent_user_id`   BIGINT        NOT NULL                COMMENT '受托方（收分成）',
+  `split_ratio`     DECIMAL(5,2)  NOT NULL DEFAULT 0      COMMENT '受托方分成比例%',
+  `sale_amount`     DECIMAL(10,2) NOT NULL DEFAULT 0      COMMENT '明细销售额（未扣退款）',
+  `refund_amount`   DECIMAL(10,2) NOT NULL DEFAULT 0      COMMENT '已完成售后退款',
+  `entrust_share`   DECIMAL(10,2) NOT NULL DEFAULT 0      COMMENT '委托方应得',
+  `agent_share`     DECIMAL(10,2) NOT NULL DEFAULT 0      COMMENT '受托方应得',
+  `status`          TINYINT       NOT NULL DEFAULT 0      COMMENT '0待分账 1已入结算单 2已冲销',
+  `settle_id`       BIGINT                 DEFAULT NULL   COMMENT '所属结算单ID',
+  `finish_time`     DATETIME               DEFAULT NULL   COMMENT '确认收货时间',
+  `create_time`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_receivable_item` (`order_item_id`),
+  KEY `idx_receivable_entrust` (`entrust_id`, `status`),
+  KEY `idx_receivable_finish` (`finish_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='委托代销应收明细（逐笔挂账，FR-024/025）';
 
 /* =================================================================
    十一、AI 助手（FR-026 咨询 / FR-027、028 统计与分析 / FR-036~038 管理）
@@ -592,6 +621,8 @@ SELECT
   e.status                               AS entrust_status,
   IFNULL(s.sale_qty, 0)                  AS sale_qty,
   IFNULL(s.sale_amount, 0)               AS sale_amount,
+  IFNULL(t.transit_qty, 0)               AS transit_qty,
+  IFNULL(t.transit_amount, 0)            AS transit_amount,
   IFNULL(r.refund_qty, 0)                AS refund_qty,
   IFNULL(r.refund_amount, 0)             AS refund_amount,
   ROUND((IFNULL(s.sale_amount, 0) - IFNULL(r.refund_amount, 0)) * (100 - e.split_ratio) / 100, 2) AS entrust_income,
@@ -600,21 +631,34 @@ FROM `entrust_sale` e
 JOIN `product` p         ON p.id = e.product_id
 LEFT JOIN `sys_user` eu  ON eu.id = e.entrust_user_id
 LEFT JOIN `sys_user` au  ON au.id = e.agent_user_id
+/* 已完成：计入销售额与分成 */
 LEFT JOIN (
   SELECT oi.entrust_id,
          SUM(oi.quantity) AS sale_qty,
          SUM(oi.subtotal) AS sale_amount
   FROM `order_item` oi
-  JOIN `orders` o ON o.id = oi.order_id AND o.order_status <> 4 AND o.pay_status = 1
+  JOIN `orders` o ON o.id = oi.order_id AND o.pay_status = 1 AND o.order_status = 3
   WHERE oi.entrust_id IS NOT NULL
   GROUP BY oi.entrust_id
 ) s ON s.entrust_id = e.id
+/* 在途：已支付但未完成，只展示不计入分成 */
+LEFT JOIN (
+  SELECT oi.entrust_id,
+         SUM(oi.quantity) AS transit_qty,
+         SUM(oi.subtotal) AS transit_amount
+  FROM `order_item` oi
+  JOIN `orders` o ON o.id = oi.order_id AND o.pay_status = 1 AND o.order_status IN (1, 2, 5)
+  WHERE oi.entrust_id IS NOT NULL
+  GROUP BY oi.entrust_id
+) t ON t.entrust_id = e.id
+/* 退款：只减已完成订单的已完结售后 */
 LEFT JOIN (
   SELECT oi.entrust_id,
          SUM(oi.quantity)     AS refund_qty,
          SUM(a.refund_amount) AS refund_amount
   FROM `after_sale` a
   JOIN `order_item` oi ON oi.id = a.order_item_id
+  JOIN `orders` o      ON o.id = oi.order_id AND o.order_status = 3
   WHERE a.status = 2 AND oi.entrust_id IS NOT NULL
   GROUP BY oi.entrust_id
 ) r ON r.entrust_id = e.id;
@@ -1103,6 +1147,100 @@ JOIN `sys_permission` p ON p.`code` IN (
   'afterSale:add','afterSale:list'
 )
 WHERE r.`code` = 'FARMER';
+
+/* ------------------ 26. 我的钱包（余额、充值、提现） ------------------
+   user_wallet 一人一条；wallet_transaction 只增不改；wallet_recharge 记录沙箱充值单。
+   权限点授给 BUYER 与 FARMER（商家同时也是买家）。 */
+CREATE TABLE IF NOT EXISTS `user_wallet` (
+  `id`             BIGINT        NOT NULL AUTO_INCREMENT COMMENT '钱包ID',
+  `user_id`        BIGINT        NOT NULL                COMMENT '用户ID',
+  `balance`        DECIMAL(12,2) NOT NULL DEFAULT 0      COMMENT '可用余额',
+  `total_recharge` DECIMAL(12,2) NOT NULL DEFAULT 0      COMMENT '累计充值',
+  `total_expense`  DECIMAL(12,2) NOT NULL DEFAULT 0      COMMENT '累计消费（含提现）',
+  `total_income`   DECIMAL(12,2) NOT NULL DEFAULT 0      COMMENT '累计收入（结算入账）',
+  `create_time`    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time`    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_wallet_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户钱包账户';
+
+CREATE TABLE IF NOT EXISTS `wallet_transaction` (
+  `id`             BIGINT        NOT NULL AUTO_INCREMENT COMMENT '流水ID',
+  `txn_no`         VARCHAR(32)   NOT NULL                COMMENT '流水号',
+  `user_id`        BIGINT        NOT NULL                COMMENT '用户ID',
+  `type`           TINYINT       NOT NULL                COMMENT '类型 1充值 2消费 3退款 4提现 5结算收入',
+  `amount`         DECIMAL(12,2) NOT NULL                COMMENT '变动金额（正数）',
+  `balance_before` DECIMAL(12,2) NOT NULL                COMMENT '变动前余额',
+  `balance_after`  DECIMAL(12,2) NOT NULL                COMMENT '变动后余额',
+  `biz_type`       VARCHAR(32)            DEFAULT NULL   COMMENT '业务类型 ORDER/AFTER_SALE/RECHARGE/WITHDRAW',
+  `biz_id`         BIGINT                 DEFAULT NULL   COMMENT '业务ID',
+  `remark`         VARCHAR(255)           DEFAULT NULL   COMMENT '备注',
+  `create_time`    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_wallet_txn_no` (`txn_no`),
+  KEY `idx_wallet_txn_user_time` (`user_id`,`create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='钱包资金流水';
+
+CREATE TABLE IF NOT EXISTS `wallet_recharge` (
+  `id`           BIGINT        NOT NULL AUTO_INCREMENT COMMENT '充值单ID',
+  `recharge_no`  VARCHAR(32)   NOT NULL                COMMENT '充值单号（RC 前缀）',
+  `user_id`      BIGINT        NOT NULL                COMMENT '用户ID',
+  `amount`       DECIMAL(10,2) NOT NULL                COMMENT '充值金额',
+  `status`       TINYINT       NOT NULL DEFAULT 0      COMMENT '状态 0待支付 1已到账 2已关闭',
+  `trade_no`     VARCHAR(64)            DEFAULT NULL   COMMENT '支付宝交易号',
+  `create_time`  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `pay_time`     DATETIME               DEFAULT NULL   COMMENT '到账时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_wallet_recharge_no` (`recharge_no`),
+  KEY `idx_wallet_recharge_user` (`user_id`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='钱包充值单（支付宝沙箱）';
+
+INSERT IGNORE INTO `sys_permission` (`parent_id`,`name`,`code`,`type`,`sort`) VALUES
+(0, '查看钱包', 'wallet:view',     'BUTTON', 115),
+(0, '钱包充值', 'wallet:recharge', 'BUTTON', 116),
+(0, '钱包提现', 'wallet:withdraw', 'BUTTON', 117);
+
+INSERT IGNORE INTO `sys_role_permission` (`role_id`,`permission_id`)
+SELECT r.`id`, p.`id`
+FROM `sys_role` r
+JOIN `sys_permission` p ON p.`code` IN ('wallet:view','wallet:recharge','wallet:withdraw')
+WHERE r.`code` IN ('BUYER','FARMER');
+
+INSERT IGNORE INTO `user_wallet` (`user_id`,`balance`,`total_recharge`,`total_expense`)
+SELECT u.`id`, 200.00, 200.00, 0.00 FROM `sys_user` u
+JOIN `sys_role` r ON r.`id` = u.`role_id` WHERE r.`code` = 'BUYER';
+
+INSERT IGNORE INTO `user_wallet` (`user_id`,`balance`,`total_recharge`,`total_expense`)
+SELECT u.`id`, 100.00, 100.00, 0.00 FROM `sys_user` u
+JOIN `sys_role` r ON r.`id` = u.`role_id` WHERE r.`code` = 'FARMER';
+
+/* -----------------------------------------------------------------
+   27. 委托结算定时任务设置（单行配置，接口文档 API-095 要求可定时）
+   ----------------------------------------------------------------- */
+CREATE TABLE IF NOT EXISTS `entrust_settle_config` (
+  `id`                 BIGINT       NOT NULL AUTO_INCREMENT  COMMENT '配置ID（固定 1）',
+  `settle_enabled`     TINYINT      NOT NULL DEFAULT 1        COMMENT '自动结算开关 1开 0关',
+  `settle_day`         TINYINT      NOT NULL DEFAULT 1        COMMENT '每月结算日 1-28',
+  `settle_time`        VARCHAR(5)   NOT NULL DEFAULT '01:00'  COMMENT '结算执行时刻 HH:mm',
+  `expire_enabled`     TINYINT      NOT NULL DEFAULT 1        COMMENT '到期自动终止开关 1开 0关',
+  `expire_time`        VARCHAR(5)   NOT NULL DEFAULT '00:30'  COMMENT '到期扫描时刻 HH:mm',
+  `lookback_months`    INT          NOT NULL DEFAULT 12       COMMENT '结算向前回溯月份数',
+  `last_settle_date`   DATE                    DEFAULT NULL   COMMENT '上次自动结算执行日',
+  `last_settle_result` VARCHAR(500)            DEFAULT NULL   COMMENT '上次自动结算结果摘要',
+  `last_expire_date`   DATE                    DEFAULT NULL   COMMENT '上次到期扫描执行日',
+  `remark`             VARCHAR(200)            DEFAULT NULL   COMMENT '备注',
+  `update_user_id`     BIGINT                  DEFAULT NULL   COMMENT '最后修改人',
+  `create_time`        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time`        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='委托结算定时任务配置（单行）';
+
+INSERT IGNORE INTO `entrust_settle_config`
+  (`id`, `settle_enabled`, `settle_day`, `settle_time`, `expire_enabled`, `expire_time`,
+   `lookback_months`, `remark`)
+VALUES
+  (1, 1, 1, '01:00', 1, '00:30', 12,
+   '系统初始化默认配置，可在「结算设置」中调整');
 
 /* =================================================================
    初始化完成

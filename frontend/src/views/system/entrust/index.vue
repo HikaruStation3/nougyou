@@ -22,6 +22,16 @@
         <el-form-item>
           <el-button type="primary" icon="search" @click="handleQuery">查询</el-button>
           <el-button icon="refresh" @click="handleReset">重置</el-button>
+          <el-button icon="setting" plain @click="openConfig">结算设置</el-button>
+          <el-button
+            type="success"
+            plain
+            icon="timer"
+            :loading="scheduleRunning"
+            @click="handleRunSchedule"
+          >
+            执行结算任务
+          </el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -142,13 +152,126 @@
         <el-table-column prop="settleTime" label="结算时间" min-width="160" />
       </el-table>
     </el-dialog>
+
+    <el-dialog v-model="scheduleVisible" title="委托结算定时任务 · 执行结果" width="660px">
+      <el-descriptions :column="2" border size="small">
+        <el-descriptions-item label="执行时刻">{{ scheduleResult?.runAt || "-" }}</el-descriptions-item>
+        <el-descriptions-item label="耗时">{{ scheduleResult?.costMs ?? 0 }} ms</el-descriptions-item>
+        <el-descriptions-item label="到期自动终止">{{ scheduleResult?.expired ?? 0 }} 条</el-descriptions-item>
+        <el-descriptions-item label="新增结算单">{{ scheduleResult?.settled ?? 0 }} 条</el-descriptions-item>
+        <el-descriptions-item label="跳过" :span="2">{{ scheduleResult?.skipped ?? 0 }} 条</el-descriptions-item>
+      </el-descriptions>
+      <div class="mt-3 text-sm leading-6">
+        <p v-if="!scheduleResult?.details?.length" class="text-[--el-text-color-secondary]">
+          本轮没有产生任何变动 —— 任务幂等，重复执行不会重复出单。
+        </p>
+        <ul v-else class="list-disc pl-5">
+          <li v-for="(item, index) in scheduleResult?.details" :key="index">{{ item }}</li>
+        </ul>
+      </div>
+      <template #footer>
+        <el-button type="primary" @click="scheduleVisible = false">知道了</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="configVisible" title="委托结算设置" width="640px">
+      <el-alert
+        v-if="configLoaded && !configMasterEnabled"
+        type="warning"
+        :closable="false"
+        show-icon
+        title="当前部署已关闭定时任务总闸（nougyou.entrust.schedule.enabled=false），此处的设置只会保存、不会执行"
+        class="mb-3"
+      />
+      <el-form label-width="120px">
+        <el-form-item label="自动结算">
+          <el-switch v-model="configForm.settleEnabled" />
+          <span class="ml-2 text-xs text-[--el-text-color-secondary]">
+            关闭后仍可手工「生成结算」和「执行结算任务」
+          </span>
+        </el-form-item>
+        <el-form-item label="每月结算日">
+          <el-select v-model="configForm.settleDay" style="width: 140px">
+            <el-option v-for="day in 28" :key="day" :label="`每月 ${day} 号`" :value="day" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="结算执行时刻">
+          <el-time-picker
+            v-model="configForm.settleTime"
+            value-format="HH:mm"
+            format="HH:mm"
+            placeholder="选择时刻"
+            style="width: 140px"
+          />
+        </el-form-item>
+        <el-form-item label="到期自动终止">
+          <el-switch v-model="configForm.expireEnabled" />
+          <span class="ml-2 text-xs text-[--el-text-color-secondary]">
+            委托有效期过后自动把关系置为「已终止」
+          </span>
+        </el-form-item>
+        <el-form-item label="到期扫描时刻">
+          <el-time-picker
+            v-model="configForm.expireTime"
+            value-format="HH:mm"
+            format="HH:mm"
+            placeholder="选择时刻"
+            style="width: 140px"
+          />
+        </el-form-item>
+        <el-form-item label="回溯月份">
+          <el-input-number
+            v-model="configForm.lookbackMonths"
+            :min="1"
+            :max="36"
+            controls-position="right"
+            style="width: 140px"
+          />
+          <span class="ml-2 text-xs text-[--el-text-color-secondary]">最多补算几个月内的未结周期</span>
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input
+            v-model="configForm.remark"
+            type="textarea"
+            :rows="2"
+            maxlength="200"
+            show-word-limit
+            placeholder="选填，例如：本月因对账延迟，结算日临时调整"
+          />
+        </el-form-item>
+      </el-form>
+      <el-descriptions :column="1" border size="small">
+        <el-descriptions-item label="上次自动结算">
+          {{ configMeta.settleDate || "尚未执行" }}
+          <span v-if="configMeta.settleResult" class="ml-2 text-xs text-[--el-text-color-secondary]">
+            {{ configMeta.settleResult }}
+          </span>
+        </el-descriptions-item>
+        <el-descriptions-item label="上次到期扫描">{{ configMeta.expireDate || "尚未执行" }}</el-descriptions-item>
+        <el-descriptions-item label="设置更新时间">{{ configMeta.updateTime || "-" }}</el-descriptions-item>
+      </el-descriptions>
+      <p class="mt-2 text-xs text-[--el-text-color-secondary]">
+        保存设置会自动清空「今日已执行」记录，之后严格按你设置的时刻触发：时刻没到就不跑，
+        时刻已过（比如设成今天早些时候）才会在下一分钟补跑一次。重复执行不会重复出单。
+      </p>
+      <template #footer>
+        <el-button @click="configVisible = false">取消</el-button>
+        <el-button type="primary" :loading="configSaving" @click="handleSaveConfig">保存设置</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from "vue";
-import { ElMessage } from "element-plus";
-import EntrustAPI, { type EntrustQueryParams, type EntrustVO, type SettlementVO } from "@/api/entrust";
+import { ElMessage, ElMessageBox } from "element-plus";
+import EntrustAPI, {
+  type EntrustQueryParams,
+  type EntrustScheduleConfigForm,
+  type EntrustScheduleRunVO,
+  type EntrustVO,
+  type SettlementVO,
+} from "@/api/entrust";
 
 const SETTLE_CYCLE: Record<number, string> = { 1: "按月", 2: "按季", 3: "按单" };
 const ENTRUST_STATUS: Record<number, { text: string; tag: "primary" | "success" | "info" | "warning" | "danger" }> = {
@@ -176,6 +299,30 @@ const settleMonth = ref("");
 
 const settlementVisible = ref(false);
 const settlements = ref<SettlementVO[]>([]);
+
+const scheduleRunning = ref(false);
+const scheduleVisible = ref(false);
+const scheduleResult = ref<EntrustScheduleRunVO | null>(null);
+
+const configVisible = ref(false);
+const configSaving = ref(false);
+const configLoaded = ref(false);
+const configMasterEnabled = ref(true);
+const configForm = reactive<EntrustScheduleConfigForm>({
+  settleEnabled: true,
+  settleDay: 1,
+  settleTime: "01:00",
+  expireEnabled: true,
+  expireTime: "00:30",
+  lookbackMonths: 12,
+  remark: "",
+});
+const configMeta = reactive({
+  settleDate: "",
+  settleResult: "",
+  expireDate: "",
+  updateTime: "",
+});
 
 function money(value?: number) {
   return Number(value ?? 0).toFixed(2);
@@ -234,6 +381,72 @@ async function openSettlements(row: any) {
   const data = await EntrustAPI.getSettlements(row.id, { pageNum: 1, pageSize: 12 });
   settlements.value = data.list || [];
   settlementVisible.value = true;
+}
+
+async function handleRunSchedule() {
+  try {
+    await ElMessageBox.confirm(
+      "将执行一次「委托到期终止 + 按月/按季自动结算」定时任务。任务幂等，重复执行不会重复出单，是否继续？",
+      "执行结算定时任务",
+      { type: "warning", confirmButtonText: "立即执行", cancelButtonText: "取消" }
+    );
+  } catch {
+    return;
+  }
+  scheduleRunning.value = true;
+  try {
+    scheduleResult.value = await EntrustAPI.runSchedule();
+    scheduleVisible.value = true;
+    await loadData();
+  } finally {
+    scheduleRunning.value = false;
+  }
+}
+
+async function openConfig() {
+  configVisible.value = true;
+  const data = await EntrustAPI.getScheduleConfig();
+  Object.assign(configForm, {
+    settleEnabled: !!data.settleEnabled,
+    settleDay: data.settleDay ?? 1,
+    settleTime: data.settleTime || "01:00",
+    expireEnabled: !!data.expireEnabled,
+    expireTime: data.expireTime || "00:30",
+    lookbackMonths: data.lookbackMonths ?? 12,
+    remark: data.remark || "",
+  });
+  configMasterEnabled.value = data.masterEnabled !== false;
+  configMeta.settleDate = data.lastSettleDate || "";
+  configMeta.settleResult = data.lastSettleResult || "";
+  configMeta.expireDate = data.lastExpireDate || "";
+  configMeta.updateTime = data.updateTime || "";
+  configLoaded.value = true;
+}
+
+async function handleSaveConfig() {
+  if (!configForm.settleTime || !configForm.expireTime) {
+    ElMessage.warning("请选择结算与到期扫描的执行时刻");
+    return;
+  }
+  configSaving.value = true;
+  try {
+    await EntrustAPI.saveScheduleConfig({ ...configForm });
+    if (settleTimePassed(configForm.settleTime)) {
+      ElMessage.warning("设置已保存、今日标记已清空；设定时刻今天已过，下一分钟会补跑一次");
+    } else {
+      ElMessage.success(`设置已保存、今日标记已清空，将于今天 ${configForm.settleTime} 触发`);
+    }
+    configVisible.value = false;
+  } finally {
+    configSaving.value = false;
+  }
+}
+
+/** 判断 HH:mm 是否已经早于当前时刻（用于保存后的提示措辞） */
+function settleTimePassed(hhmm: string) {
+  const [h, m] = hhmm.split(":").map(Number);
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes() >= h * 60 + m;
 }
 
 onMounted(loadData);

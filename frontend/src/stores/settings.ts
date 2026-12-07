@@ -38,6 +38,15 @@ export const useSettingsStore = defineStore("setting", () => {
   if (LEGACY_DEFAULTS.includes(themeColor.value)) {
     themeColor.value = defaults.themeColor;
   }
+
+  // 一次性迁移：旧版默认主题取自系统偏好（夜间首次访问会存成 dark），
+  // 会让同一台机器白天/晚上登录观感不同。这里统一重置为亮色，只执行一次。
+  const THEME_MIGRATION_FLAG = `${STORAGE_KEYS.THEME}:migrated-light`;
+  if (localStorage.getItem(THEME_MIGRATION_FLAG) !== "1") {
+    theme.value = defaults.theme;
+    localStorage.setItem(THEME_MIGRATION_FLAG, "1");
+  }
+
   const resolvedTheme = ref<ThemeMode>(resolveThemeMode(theme.value));
 
   // 特殊模式

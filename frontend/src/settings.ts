@@ -6,7 +6,6 @@ import { LayoutMode, ComponentSize, SidebarColor, ThemeMode, LanguageEnum } from
 
 const env = import.meta.env;
 const { pkg } = __APP_INFO__;
-const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
 
 // ============================================
 // 应用配置
@@ -21,7 +20,8 @@ export const appConfig = {
 // 用户偏好默认值
 // ============================================
 export const defaults = {
-  theme: prefersDark ? ThemeMode.DARK : ThemeMode.LIGHT,
+  // 默认亮色主题：不读取系统偏好，避免白天/晚上打开观感不一致
+  theme: ThemeMode.LIGHT,
   themeColor: "#4080FF",
   sidebarColorScheme: SidebarColor.CLASSIC_BLUE,
   layout: LayoutMode.LEFT,

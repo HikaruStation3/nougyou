@@ -7,8 +7,11 @@
         :sub-title="resultSubTitle"
       >
         <template #extra>
-          <el-button v-if="detail?.orderId" type="primary" @click="goDetail">查看订单</el-button>
-          <el-button @click="goOrders">返回订单列表</el-button>
+          <el-button v-if="isRecharge" type="primary" @click="goWallet">返回钱包</el-button>
+          <template v-else>
+            <el-button v-if="detail?.orderId" type="primary" @click="goDetail">查看订单</el-button>
+            <el-button @click="goOrders">返回订单列表</el-button>
+          </template>
           <el-button v-if="!paid && orderNo" :loading="checking" @click="check(true)">
             重新查询
           </el-button>
@@ -16,7 +19,9 @@
       </el-result>
 
       <el-descriptions v-if="detail" :column="1" border class="detail-block">
-        <el-descriptions-item label="订单号">{{ detail.orderNo }}</el-descriptions-item>
+        <el-descriptions-item :label="isRecharge ? '充值单号' : '订单号'">
+          {{ detail.orderNo }}
+        </el-descriptions-item>
         <el-descriptions-item v-if="detail.tradeNo" label="支付宝交易号">
           {{ detail.tradeNo }}
         </el-descriptions-item>
@@ -59,20 +64,24 @@ const checking = ref(true);
 const state = ref("unpaid");
 
 const paid = computed(() => state.value === "success");
+/** RC 前缀是钱包充值单，文案与按钮跟订单支付区分开 */
+const isRecharge = computed(() => orderNo.value.startsWith("RC"));
 const resultIcon = computed(() =>
   state.value === "success" ? "success" : state.value === "error" ? "error" : "warning"
 );
 const resultTitle = computed(() => {
-  if (checking.value) return "正在确认支付结果…";
-  if (state.value === "success") return "支付成功";
-  if (state.value === "error") return "查询支付结果失败";
-  return "尚未完成支付";
+  if (checking.value) return isRecharge.value ? "正在确认充值结果…" : "正在确认支付结果…";
+  if (state.value === "success") return isRecharge.value ? "充值成功" : "支付成功";
+  if (state.value === "error") return "查询结果失败";
+  return isRecharge.value ? "充值尚未完成" : "尚未完成支付";
 });
 const resultSubTitle = computed(() => {
   if (checking.value) return "正在向支付宝查询交易状态，请稍候";
-  if (state.value === "success") return "商家将尽快为你发货";
+  if (state.value === "success") {
+    return isRecharge.value ? "余额已到账，可在钱包明细中查看" : "商家将尽快为你发货";
+  }
   if (state.value === "error") return detail.value?.message || "请稍后重试或联系管理员";
-  return detail.value?.message || "可以在订单列表重新发起支付";
+  return detail.value?.message || (isRecharge.value ? "可以重新发起充值" : "可以在订单列表重新发起支付");
 });
 
 /** 查询一次或轮询多次：刚付款时支付宝侧可能有秒级延迟，多查两次更稳 */
@@ -113,6 +122,10 @@ function goDetail() {
 
 function goOrders() {
   router.replace({ path: "/orders", query: { status: 0 } });
+}
+
+function goWallet() {
+  router.replace("/wallet");
 }
 
 onMounted(() => {

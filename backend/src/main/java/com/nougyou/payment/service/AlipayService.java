@@ -73,13 +73,46 @@ public class AlipayService {
      * subject 限 256 字符，这里用「前缀 + 订单号」避免超长。
      */
     public String pagePayUrl(Order order) {
+        return pagePayUrl(order, null);
+    }
+
+    /**
+     * 生成收银台地址，并把商家（店铺）名称放进订单标题。
+     * <p>
+     * 支付宝的「收款方」是应用签约主体，不能按订单改成农户名字；
+     * 能体现交易主体的是 subject，所以拼成「前缀 + 店铺名 + 订单号」，
+     * 买家在收银台能看到是哪家农户的订单。
+     */
+    public String pagePayUrl(Order order, String merchantName) {
+        return pagePayUrl(order.getOrderNo(),
+                buildSubject(order.getOrderNo(), merchantName),
+                order.getPayAmount() == null ? BigDecimal.ZERO : order.getPayAmount());
+    }
+
+    /** subject 限 256 字符，且不能带 / = & 等特殊字符 */
+    private String buildSubject(String orderNo, String merchantName) {
+        String prefix = props.getSubjectPrefix() == null ? "" : props.getSubjectPrefix();
+        String shop = merchantName == null ? "" : merchantName.trim();
+        String subject = prefix + (shop.isEmpty() ? "" : shop + "-") + orderNo;
+        subject = subject.replace('/', '-').replace('=', '-').replace('&', '-');
+        return subject.length() > 256 ? subject.substring(0, 256) : subject;
+    }
+
+    /**
+     * 通用收银台地址：订单支付与钱包充值共用同一套签名逻辑。
+     *
+     * @param outTradeNo 商户侧单号（订单号或 RC 开头的充值单号）
+     * @param subject    收银台标题
+     * @param amount     应付金额
+     */
+    public String pagePayUrl(String outTradeNo, String subject, BigDecimal amount) {
         requireReady();
-        String amount = order.getPayAmount() == null ? "0.00" : order.getPayAmount().toPlainString();
+        String amountText = amount == null ? "0.00" : amount.toPlainString();
 
         Map<String, Object> biz = new LinkedHashMap<>();
-        biz.put("out_trade_no", order.getOrderNo());
-        biz.put("total_amount", amount);
-        biz.put("subject", props.getSubjectPrefix() + order.getOrderNo());
+        biz.put("out_trade_no", outTradeNo);
+        biz.put("total_amount", amountText);
+        biz.put("subject", subject);
         biz.put("product_code", "FAST_INSTANT_TRADE_PAY");
         biz.put("timeout_express", TIMEOUT_EXPRESS);
 
@@ -88,11 +121,11 @@ public class AlipayService {
         params.put("return_url", props.getReturnUrl());
         params.put("biz_content", toJson(biz));
 
-        String content = AlipaySigner.buildSignContent(params);
+        String content = AlipaySigner.buildRequestSignContent(params);
         params.put("sign", AlipaySigner.sign(content, props.getPrivateKey()));
 
         String url = props.getGateway() + "?" + toQueryString(params);
-        log.info("支付宝沙箱下单：订单 {}，金额 {}，网关 {}", order.getOrderNo(), amount, props.getGateway());
+        log.info("支付宝沙箱下单：单号 {}，金额 {}，网关 {}", outTradeNo, amountText, props.getGateway());
         return url;
     }
 
@@ -111,7 +144,7 @@ public class AlipayService {
 
         Map<String, String> params = baseParams("alipay.trade.query");
         params.put("biz_content", toJson(biz));
-        params.put("sign", AlipaySigner.sign(AlipaySigner.buildSignContent(params), props.getPrivateKey()));
+        params.put("sign", AlipaySigner.sign(AlipaySigner.buildRequestSignContent(params), props.getPrivateKey()));
 
         String body = post(toQueryString(params));
         log.debug("支付宝查单响应：{}", body);
@@ -173,6 +206,10 @@ public class AlipayService {
             return false;
         }
         boolean ok = AlipaySigner.verify(AlipaySigner.buildSignContent(params), sign, props.getAlipayPublicKey());
+        if (!ok) {
+            // 兼容网关把 sign_type 也算进待验签串的情况（请求侧已确认会算）
+            ok = AlipaySigner.verify(AlipaySigner.buildRequestSignContent(params), sign, props.getAlipayPublicKey());
+        }
         if (!ok) {
             log.warn("支付宝异步通知验签失败，out_trade_no={}", params.get("out_trade_no"));
         }

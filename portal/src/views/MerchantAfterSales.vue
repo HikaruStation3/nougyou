@@ -5,7 +5,7 @@
         商家售后
         <span v-if="shopName" class="hero-shop">店铺 · {{ shopName }}</span>
       </h1>
-      <p>处理本店买家的退款、退货、换货与咨询诉求，受理退款会按填写金额原路退回。</p>
+      <p>处理本店买家的退款、退货、换货与咨询诉求，受理退款会按填写金额退回买家钱包余额。</p>
     </section>
 
     <el-card shadow="never" class="table-card">
@@ -24,7 +24,13 @@
         <el-button type="primary" @click="handleSearch">查询</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="records" border stripe>
+      <el-table
+        v-loading="loading"
+        :data="records"
+        border
+        stripe
+        empty-text="本店暂无售后单：这里只显示本店商品的售后，作为买家的售后请到「我的售后」查看"
+      >
         <el-table-column prop="afterSaleNo" label="售后单号" min-width="160" />
         <el-table-column label="商品" min-width="200">
           <template #default="{ row }">

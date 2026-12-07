@@ -1,0 +1,14 @@
+# 支付宝沙箱密钥模板
+# 用法：复制成 alipay.local.yml（同目录），把三个值换成自己的，然后重启后端即可。
+#   copy alipay.local.yml.example alipay.local.yml
+# alipay.local.yml 已在 .gitignore 中不会被提交；本模板不含真实密钥，可以提交。
+# 三个值的来源见 doc/alipay_sandbox.md（开放平台 → 控制台 → 沙箱）。
+alipay:
+  enabled: true
+  sandbox: true
+  # 沙箱应用 APPID，形如 9021000xxxxxxxxx
+  app-id: "9021000xxxxxxxxx"
+  # 应用私钥：支付宝密钥工具导出，PKCS#8、单行 Base64
+  private-key: "MIIEv...这里填应用私钥..."
+  # 支付宝公钥：沙箱应用页上的「支付宝公钥」，不是应用公钥
+  alipay-public-key: "MIIBIj...这里填支付宝公钥..."

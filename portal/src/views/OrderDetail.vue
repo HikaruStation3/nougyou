@@ -139,6 +139,14 @@
           </div>
           <div v-if="isBuyer" class="actions">
             <el-button v-if="order.orderStatus === 0" @click="handleCancel">取消订单</el-button>
+            <el-button
+              v-if="order.orderStatus === 0 && Number(order.payType) !== 4 && wallet && Number(wallet.balance) >= Number(order.payAmount)"
+              type="success"
+              plain
+              @click="handleWalletPay"
+            >
+              余额支付（￥{{ money(wallet.balance) }}）
+            </el-button>
             <el-button v-if="order.orderStatus === 0" type="primary" @click="handlePay">
               去支付
             </el-button>
@@ -206,6 +214,7 @@ import { useRoute, useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowLeft } from "@element-plus/icons-vue";
 import { cancelOrder, confirmOrder, getOrder, payOrder } from "../api/order";
+import { getWallet } from "../api/wallet";
 import { createAfterSale, getOrderAfterSales } from "../api/afterSale";
 import MultiImageUpload from "../components/MultiImageUpload.vue";
 import { money } from "../utils/format";
@@ -217,7 +226,7 @@ import {
   saleTypeTag,
   saleTypeText,
 } from "../utils/afterSale";
-import { choosePayChannel, gotoAlipayCashier } from "../utils/alipay";
+import { payByOrderChannel } from "../utils/alipay";
 import { useUserStore } from "../store/user";
 
 const route = useRoute();
@@ -227,6 +236,7 @@ const store = useUserStore();
 const loading = ref(false);
 const order = ref(null);
 const afterSales = ref([]);
+const wallet = ref(null);
 const itemsTitle = ref(null);
 
 const applyVisible = ref(false);
@@ -253,7 +263,8 @@ function canApply(item) {
   }
   const status = order.value.orderStatus;
   const paid = order.value.payStatus === 1;
-  return paid && (status === 2 || status === 3) && !isAfterSalePending(item.afterSaleStatus);
+  // 只有待收货可以申请：确认收货后售后入口关闭
+  return paid && status === 2 && !isAfterSalePending(item.afterSaleStatus);
 }
 
 function openApply(item) {
@@ -327,18 +338,46 @@ async function loadDetail() {
 }
 
 async function handlePay() {
-  const channel = await choosePayChannel(order.value, money(order.value.payAmount));
-  if (!channel) {
+  // 下单时已选支付方式：直接按选择走，只弹一个确认框
+  const action = await payByOrderChannel(order.value, money(order.value.payAmount));
+  if (!action || action === "alipay") {
     return;
   }
-  // 支付宝：整页跳转到沙箱收银台，付款后由 return_url 跳回 /pay/result
-  if (channel === "alipay") {
-    await gotoAlipayCashier(order.value);
+  await doPay(action === "wallet" ? 4 : 3);
+}
+
+async function doPay(payType) {
+  await payOrder(order.value.id, { payType });
+  ElMessage.success(payType === 4 ? "支付成功，已从钱包扣款" : "支付成功，等待商家发货");
+  await Promise.all([loadDetail(), loadWallet()]);
+}
+
+/** 余额支付：直接从钱包扣款，订单与扣款在同一后端事务内完成 */
+async function handleWalletPay() {
+  try {
+    await ElMessageBox.confirm(
+      `将从钱包扣款 ￥${money(order.value.payAmount)}，当前余额 ￥${money(wallet.value.balance)}。`,
+      "余额支付",
+      { type: "info", confirmButtonText: "确认支付" },
+    );
+  } catch {
     return;
   }
-  await payOrder(order.value.id, { payType: 3 });
-  ElMessage.success("支付成功，等待商家发货");
-  await loadDetail();
+  await payOrder(order.value.id, { payType: 4 });
+  ElMessage.success("余额支付成功，等待商家发货");
+  await Promise.all([loadDetail(), loadWallet()]);
+}
+
+async function loadWallet() {
+  if (!isBuyer.value) {
+    wallet.value = null;
+    return;
+  }
+  try {
+    wallet.value = await getWallet();
+  } catch {
+    wallet.value = null;
+  }
 }
 
 async function handleCancel() {
@@ -367,6 +406,7 @@ async function handleConfirm() {
 
 onMounted(async () => {
   await loadDetail();
+  await loadWallet();
   // 从订单列表点「申请售后」进来时，定位到商品明细，由买家选择具体商品
   if (route.query.focus === "after-sale" && order.value) {
     nextTick(() => {

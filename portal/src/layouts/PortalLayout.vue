@@ -51,6 +51,9 @@
                   <el-dropdown-item v-if="canUseCart" command="cart"
                     >我的购物车</el-dropdown-item
                   >
+                  <el-dropdown-item v-if="canUseWallet" command="wallet"
+                    >我的钱包</el-dropdown-item
+                  >
                   <el-dropdown-item command="consult"
                     >我的咨询</el-dropdown-item
                   >
@@ -150,6 +153,12 @@ const canViewOrders = computed(() => {
   return perms.length ? perms.includes("order:list") : !isFarmer.value;
 });
 
+/** 钱包入口按 wallet:view 权限显示；商家也有钱包 */
+const canUseWallet = computed(() => {
+  const perms = store.state.user?.perms || [];
+  return perms.length ? perms.includes("wallet:view") : true;
+});
+
 async function loadCartCount() {
   // 无购物车权限（如农户商家）直接跳过，避免无谓的 403 提示
   if (!store.isLoggedIn() || !canUseCart.value) {
@@ -158,8 +167,10 @@ async function loadCartCount() {
   }
   try {
     const items = await getCart({ silent: true });
+    // 角标跟购物车页的「已选 N 件」保持一致：只统计勾选且有效的商品
     cartCount.value = (items || []).reduce(
-      (sum, item) => sum + (item.quantity || 0),
+      (sum, item) =>
+        item.selected === 1 && !item.invalid ? sum + (item.quantity || 0) : sum,
       0,
     );
   } catch {
@@ -172,6 +183,7 @@ const COMMAND_ROUTES = {
   orders: "/orders",
   "after-sales": "/after-sales",
   cart: "/cart",
+  wallet: "/wallet",
   consult: "/consult",
   "merchant-workbench": "/merchant/workbench",
   merchant: "/merchant/projects",

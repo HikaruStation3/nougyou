@@ -208,11 +208,8 @@
             </el-col>
             <el-col :span="24">
               <el-form-item label="封面图" prop="cover">
-                <el-input
-                  v-model="form.cover"
-                  placeholder="请输入封面图 URL"
-                  maxlength="255"
-                />
+                <SingleImageUpload v-model="form.cover" biz-type="product" />
+                <div class="form-tip">建议 1:1 或 4:3，单张不超过 5MB，上传后自动填入封面地址</div>
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12">
@@ -359,6 +356,7 @@ import {
 import { useUserStore } from "../store/user";
 import { money } from "../utils/format";
 import MultiImageUpload from "../components/MultiImageUpload.vue";
+import SingleImageUpload from "../components/SingleImageUpload.vue";
 
 const router = useRouter();
 const store = useUserStore();
@@ -442,7 +440,7 @@ const rules = {
   categoryId: [
     { required: true, message: "请选择商品分类", trigger: "change" },
   ],
-  cover: [{ required: true, message: "请输入封面图地址", trigger: "blur" }],
+  cover: [{ required: true, message: "请上传封面图", trigger: "change" }],
   price: [{ required: true, message: "请输入售价", trigger: "blur" }],
   stock: [{ required: true, message: "请输入库存", trigger: "blur" }],
   unit: [{ required: true, message: "请选择计量单位", trigger: "change" }],

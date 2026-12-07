@@ -4,6 +4,13 @@ server:
 spring:
   application:
     name: nougyou-backend
+  config:
+    # 本地密钥文件（已在 .gitignore 中）：存在即自动加载，不存在则忽略。
+    # 这样无论用 IDEA 直接运行、scripts/start-backend.ps1 还是 java -jar，
+    # 都能拿到支付宝沙箱三要素，不再依赖运行配置里的环境变量。
+    import:
+      - optional:file:./alipay.local.yml
+      - optional:file:./backend/alipay.local.yml
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:nougyou}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
@@ -62,6 +69,23 @@ nougyou:
   captcha:
     # 登录是否校验图形验证码
     enabled: true
+  entrust:
+    # 委托结算定时任务：到期自动终止 + 按月/按季自动生成结算单（两个作业均幂等）
+    # 「每月几号几点结算、到期要不要自动终止」存在库表 entrust_settle_config，
+    # 由后台「系统管理 → 委托结算 → 结算设置」维护，改完下一分钟即生效，不用重启
+    schedule:
+      # 部署级总闸：false 时调度器不装配，后台设置只保存不执行
+      enabled: ${ENTRUST_SCHEDULE_ENABLED:true}
+      # 调度器心跳：每分钟对一次表，判断库里配置的时间是否到点
+      tick-cron: "${ENTRUST_TICK_CRON:0 * * * * ?}"
+  order:
+    # 发货超时自动确认收货：委托结算只认「已完成」订单，买家不确认就由系统代确认
+    auto-confirm:
+      enabled: ${ORDER_AUTO_CONFIRM_ENABLED:true}
+      # 发货后多少天自动确认
+      days: ${ORDER_AUTO_CONFIRM_DAYS:7}
+      # 默认每天 00:40（排在委托结算 01:00 之前，保证当月该结的订单先变成已完成）
+      cron: "${ORDER_AUTO_CONFIRM_CRON:0 40 0 * * ?}"
   ai:
     # AI 客服对话参数
     model-name: ${GLM_MODEL:glm-4-flash}
@@ -73,17 +97,14 @@ nougyou:
     max-question-length: 1000
 
 alipay:
-  # 支付宝沙箱（电脑网站支付）。三个密钥填齐并置 enabled: true 后，
-  # 订单页才会出现「支付宝沙箱」入口；否则只保留模拟支付，不影响其它功能演示。
-  enabled: false
+  # 支付宝沙箱（电脑网站支付）。
+  # 密钥只有一个读取入口：backend/alipay.local.yml（已 gitignore），
+  # 由文件顶部的 spring.config.import 自动加载，不再依赖任何环境变量或启动脚本。
+  # 该文件缺失时 enabled 保持 false，订单页自动退回模拟支付，其它功能不受影响。
+  # 新环境先用 backend/alipay.local.yml.example 复制一份再填三个值。
+  enabled: ${ALIPAY_ENABLED:false}
   sandbox: true
   gateway: ${ALIPAY_GATEWAY:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
-  # 沙箱应用 APPID，形如 9021000xxx（开放平台 → 控制台 → 沙箱）
-  app-id: ${ALIPAY_APP_ID:}
-  # 应用私钥：支付宝密钥工具生成的 PKCS8 单行 Base64
-  private-key: ${ALIPAY_PRIVATE_KEY:}
-  # 支付宝公钥：沙箱应用页里的「支付宝公钥」，不是应用公钥
-  alipay-public-key: ${ALIPAY_PUBLIC_KEY:}
   # 异步通知需公网可达；本机开发填 localhost 不会被调用，靠前端跳回后主动查单兜底
   notify-url: ${ALIPAY_NOTIFY_URL:http://localhost:8080/api/v1/pay/alipay/notify}
   # 同步跳转由浏览器发起，填本机前端地址即可

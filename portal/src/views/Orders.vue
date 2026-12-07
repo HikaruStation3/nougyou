@@ -135,7 +135,7 @@ import {
 import { money } from "../utils/format";
 import { orderStatusTag, orderStatusText } from "../utils/order";
 import { afterSaleStatusTag, afterSaleStatusText } from "../utils/afterSale";
-import { choosePayChannel, gotoAlipayCashier } from "../utils/alipay";
+import { payByOrderChannel } from "../utils/alipay";
 
 const route = useRoute();
 const router = useRouter();
@@ -192,16 +192,14 @@ function goDetail(order, focus) {
 }
 
 async function handlePay(order) {
-  const channel = await choosePayChannel(order, money(order.payAmount));
-  if (!channel) {
+  const action = await payByOrderChannel(order, money(order.payAmount));
+  if (!action || action === "alipay") {
     return;
   }
-  if (channel === "alipay") {
-    await gotoAlipayCashier(order);
-    return;
-  }
-  await payOrder(order.id, { payType: 3 });
-  ElMessage.success("支付成功，等待商家发货");
+  // wallet=钱包扣款；mock=旧版订单（仅历史数据会走到）
+  const payType = action === "wallet" ? 4 : 3;
+  await payOrder(order.id, { payType });
+  ElMessage.success(payType === 4 ? "支付成功，已从钱包扣款" : "支付成功，等待商家发货");
   await loadOrders();
 }
 

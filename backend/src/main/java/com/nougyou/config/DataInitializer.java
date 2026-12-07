@@ -143,7 +143,11 @@ public class DataInitializer implements ApplicationRunner {
             new PermissionSeed("售后详情", "afterSale:detail", "BUTTON", 111),
             new PermissionSeed("商家售后列表", "afterSale:farmerList", "BUTTON", 112),
             new PermissionSeed("处理售后", "afterSale:handle", "BUTTON", 113),
-            new PermissionSeed("平台介入处理", "afterSale:intervene", "BUTTON", 114)
+            new PermissionSeed("平台介入处理", "afterSale:intervene", "BUTTON", 114),
+            // 我的钱包（余额充值、支付、提现）
+            new PermissionSeed("查看钱包", "wallet:view", "BUTTON", 115),
+            new PermissionSeed("钱包充值", "wallet:recharge", "BUTTON", 116),
+            new PermissionSeed("钱包提现", "wallet:withdraw", "BUTTON", 117)
     );
 
     private static final List<String> ALL_PERMISSION_CODES = PERMISSIONS.stream()
@@ -162,6 +166,8 @@ public class DataInitializer implements ApplicationRunner {
             // 售后：本店待办处理（FR-019）+ 作为买家发起与查询自己的售后
             "afterSale:farmerList", "afterSale:handle", "afterSale:detail",
             "afterSale:add", "afterSale:list",
+            // 钱包：商家同时也是买家，余额支付与提现都要用
+            "wallet:view", "wallet:recharge", "wallet:withdraw",
             "entrust:add", "entrust:list", "entrust:detail", "entrust:confirm",
             "entrust:terminate", "entrust:stat", "entrust:settlement",
             "dashboard:view",
@@ -184,6 +190,8 @@ public class DataInitializer implements ApplicationRunner {
             "order:list", "order:detail", "order:pay", "order:cancel", "order:confirm",
             // 售后：提交诉求与查询进度（FR-008）
             "afterSale:add", "afterSale:list", "afterSale:detail",
+            // 钱包：余额支付与充值、提现
+            "wallet:view", "wallet:recharge", "wallet:withdraw",
             "farmerApply:submit", "farmerApply:my",
             "project:list", "project:detail",
             "service:list", "service:create", "service:message", "service:send", "service:read",

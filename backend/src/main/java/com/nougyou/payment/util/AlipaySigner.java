@@ -27,10 +27,27 @@ public final class AlipaySigner {
     }
 
     /**
-     * 拼接待签名串：字典序、剔除空值与 sign / sign_type。
-     * 支付宝要求参数值为「原始值」，因此这里不做 URL 编码。
+     * 拼接待签名串：字典序、剔除空值与 sign。
+     * <p>
+     * 默认剔除 {@code sign_type}，用于**验签**（异步通知、响应报文）；
+     * 请求签名请改用 {@link #buildRequestSignContent(Map)}。
      */
     public static String buildSignContent(Map<String, String> params) {
+        return buildSignContent(params, false);
+    }
+
+    /**
+     * 请求签名用的待签名串：**保留 sign_type**。
+     * <p>
+     * 支付宝网关在验签时会把 {@code sign_type=RSA2} 也算进待验签字符串
+     * （错误页会直接打印它拼出来的原文）。若签名时剔除该参数，
+     * 网关返回 {@code invalid-signature}，2026-12 沙箱实测确认。
+     */
+    public static String buildRequestSignContent(Map<String, String> params) {
+        return buildSignContent(params, true);
+    }
+
+    private static String buildSignContent(Map<String, String> params, boolean includeSignType) {
         if (params == null || params.isEmpty()) {
             return "";
         }
@@ -40,7 +57,10 @@ public final class AlipaySigner {
         for (Map.Entry<String, String> entry : sorted.entrySet()) {
             String key = entry.getKey();
             String value = entry.getValue();
-            if (key == null || key.isEmpty() || "sign".equals(key) || "sign_type".equals(key)) {
+            if (key == null || key.isEmpty() || "sign".equals(key)) {
+                continue;
+            }
+            if (!includeSignType && "sign_type".equals(key)) {
                 continue;
             }
             if (value == null || value.isEmpty()) {

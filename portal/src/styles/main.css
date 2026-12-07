@@ -51,8 +51,8 @@ a {
 .nav-inner {
   display: flex;
   align-items: center;
-  gap: 32px;
-  max-width: 1120px;
+  gap: 20px;
+  max-width: 1180px;
   height: 64px;
   margin: 0 auto;
   padding: 0 24px;
@@ -85,9 +85,19 @@ a {
 
 .nav-links {
   display: flex;
-  gap: 22px;
+  align-items: center;
+  gap: 18px;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
   font-size: 14px;
   color: var(--portal-muted);
+  /* 菜单文字一律单行，宽度不够时压缩间距而不是换行 */
+  white-space: nowrap;
+}
+
+.nav-link {
+  white-space: nowrap;
 }
 
 .nav-link:hover,
@@ -100,6 +110,7 @@ a {
   align-items: center;
   gap: 10px;
   margin-left: auto;
+  flex: 0 0 auto;
 }
 
 .user-entry {
@@ -115,6 +126,7 @@ a {
   display: inline-flex;
   flex-direction: column;
   line-height: 1.3;
+  white-space: nowrap;
 }
 
 .user-shop {
@@ -125,6 +137,33 @@ a {
 .user-avatar {
   background: linear-gradient(135deg, #63b985, #2e9e5b);
   font-weight: 700;
+}
+
+/* 窄屏优先压缩间距与字号，保证菜单始终单行 */
+@media (max-width: 1240px) {
+  .nav-inner {
+    gap: 14px;
+    padding: 0 16px;
+  }
+
+  .nav-links {
+    gap: 14px;
+    font-size: 13px;
+  }
+
+  .brand {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .nav-links {
+    gap: 10px;
+  }
+
+  .user-shop {
+    display: none;
+  }
 }
 
 .portal-main {

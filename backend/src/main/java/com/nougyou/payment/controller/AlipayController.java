@@ -10,6 +10,9 @@ import com.nougyou.payment.dto.AlipayPayVO;
 import com.nougyou.payment.dto.AlipayQueryVO;
 import com.nougyou.payment.service.AlipayService;
 import com.nougyou.security.SecurityUtils;
+import com.nougyou.wallet.dto.RechargeQueryVO;
+import com.nougyou.wallet.entity.WalletRecharge;
+import com.nougyou.wallet.service.WalletService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,6 +42,7 @@ public class AlipayController {
     private final AlipayService alipayService;
     private final AlipayProperties props;
     private final OrderService orderService;
+    private final WalletService walletService;
 
     /**
      * 支付能力探测，公开接口。前端据此决定是否展示「支付宝沙箱」入口，
@@ -70,7 +74,7 @@ public class AlipayController {
                 .orderId(String.valueOf(order.getId()))
                 .orderNo(order.getOrderNo())
                 .amount(order.getPayAmount() == null ? "0.00" : order.getPayAmount().toPlainString())
-                .payUrl(alipayService.pagePayUrl(order))
+                .payUrl(alipayService.pagePayUrl(order, orderService.merchantNameOf(order)))
                 .sandbox(alipayService.isSandbox())
                 .gateway(alipayService.gateway())
                 .build();
@@ -84,6 +88,19 @@ public class AlipayController {
     @GetMapping("/query")
     public ApiResponse<AlipayQueryVO> query(@RequestParam String orderNo) {
         Long currentUserId = SecurityUtils.currentUser().userId();
+        // RC 前缀是钱包充值单，与订单支付共用回跳页，在这里分流
+        if (orderNo != null && orderNo.startsWith(WalletRecharge.NO_PREFIX)) {
+            RechargeQueryVO result = walletService.queryRecharge(orderNo, currentUserId);
+            return ApiResponse.ok(AlipayQueryVO.builder()
+                    .orderNo(result.rechargeNo())
+                    .tradeNo(result.tradeNo())
+                    .paid(result.paid())
+                    .tradeStatus(result.paid() ? "TRADE_SUCCESS" : "WAIT_BUYER_PAY")
+                    .totalAmount(result.amount() == null ? null : result.amount().toPlainString())
+                    .payStatus(result.paid() ? 1 : 0)
+                    .message(result.message())
+                    .build());
+        }
         Order order = orderService.findByOrderNo(orderNo);
         boolean admin = SecurityUtils.hasAuthority("order:adminList");
         if (!admin && !currentUserId.equals(order.getBuyerId())) {
@@ -146,8 +163,13 @@ public class AlipayController {
             return "success";
         }
         try {
+            BigDecimal amount = params.get("total_amount") == null
+                    ? null : new BigDecimal(params.get("total_amount"));
+            if (orderNo != null && orderNo.startsWith(WalletRecharge.NO_PREFIX)) {
+                walletService.confirmRecharge(orderNo, params.get("trade_no"), amount);
+                return "success";
+            }
             Order order = orderService.findByOrderNo(orderNo);
-            BigDecimal amount = params.get("total_amount") == null ? null : new BigDecimal(params.get("total_amount"));
             orderService.markPaidByAlipay(order.getId(), params.get("trade_no"), amount);
             return "success";
         } catch (Exception e) {

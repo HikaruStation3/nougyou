@@ -249,9 +249,13 @@ public class VideoService {
         comment.setCreateTime(LocalDateTime.now());
         commentMapper.insert(comment);
 
+        // 与删除一致：按有效评论总数回写，避免历史计数偏差累积
+        Long totalComments = commentMapper.selectCount(Wrappers.<VideoComment>lambdaQuery()
+                .eq(VideoComment::getVideoId, videoId)
+                .eq(VideoComment::getStatus, VideoComment.STATUS_NORMAL));
         videoMapper.update(null, Wrappers.<Video>lambdaUpdate()
                 .eq(Video::getId, videoId)
-                .setSql("comment_count = comment_count + 1"));
+                .set(Video::getCommentCount, totalComments == null ? 0 : totalComments.intValue()));
 
         Map<Long, VideoUserBrief> users = briefs(List.of(userId, video.getFarmerId()));
         VideoCommentVO vo = toCommentVO(comment, Map.of(comment.getId(), comment), Map.of(),
@@ -289,9 +293,14 @@ public class VideoService {
         commentMapper.update(null, Wrappers.<VideoComment>lambdaUpdate()
                 .in(VideoComment::getId, ids)
                 .set(VideoComment::getStatus, VideoComment.STATUS_DELETED));
+        // 评论数按剩余有效评论重算，而不是做减法：
+        // 级联删除、重复删除、历史脏数据都不会让计数与列表对不上
+        Long remaining = commentMapper.selectCount(Wrappers.<VideoComment>lambdaQuery()
+                .eq(VideoComment::getVideoId, video.getId())
+                .eq(VideoComment::getStatus, VideoComment.STATUS_NORMAL));
         videoMapper.update(null, Wrappers.<Video>lambdaUpdate()
                 .eq(Video::getId, video.getId())
-                .setSql("comment_count = GREATEST(comment_count - " + ids.size() + ", 0)"));
+                .set(Video::getCommentCount, remaining == null ? 0 : remaining.intValue()));
     }
 
     /**

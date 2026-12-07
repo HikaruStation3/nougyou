@@ -233,6 +233,7 @@ async function loadData() {
 
 async function handleSelect(row, checked) {
   await updateCartItem(row.id, { selected: checked ? 1 : 0 });
+  notifyCartChanged();
   await loadData();
 }
 
@@ -243,6 +244,7 @@ async function handleToggleAll(checked) {
   for (const id of ids) {
     await updateCartItem(id, { selected: checked ? 1 : 0 });
   }
+  notifyCartChanged();
   await loadData();
 }
 

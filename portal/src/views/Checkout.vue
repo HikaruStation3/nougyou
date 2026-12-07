@@ -61,11 +61,11 @@
           <el-form-item label="支付方式">
             <el-radio-group v-model="form.payType">
               <el-radio :value="2">支付宝（沙箱）</el-radio>
-              <el-radio :value="3">模拟支付</el-radio>
+              <el-radio :value="4">钱包支付</el-radio>
             </el-radio-group>
             <div class="form-tip">
-              提交后在订单页完成支付：选支付宝会跳转沙箱收银台，用虚拟买家账号付款；
-              选模拟支付则直接把订单标记为已支付。
+              选支付宝会跳转沙箱收银台，用虚拟买家账号付款；
+              选钱包支付则直接从账户余额扣款<template v-if="wallet">（当前余额 ￥{{ money(wallet.balance) }}）</template>。
             </div>
           </el-form-item>
         </el-form>
@@ -90,6 +90,7 @@ import { ElMessage } from "element-plus";
 import { getCart } from "../api/cart";
 import { getProduct } from "../api/product";
 import { createOrder } from "../api/order";
+import { getWallet } from "../api/wallet";
 import { notifyCartChanged } from "../utils/cartBus";
 import { money } from "../utils/format";
 import { useUserStore } from "../store/user";
@@ -101,6 +102,7 @@ const store = useUserStore();
 const loading = ref(false);
 const submitting = ref(false);
 const items = ref([]);
+const wallet = ref(null);
 
 const source = computed(() => (route.query.productId ? "buyNow" : "cart"));
 const cartIds = computed(() =>
@@ -114,7 +116,7 @@ const form = reactive({
   receiverPhone: store.state.user?.mobile || "",
   receiverAddress: "",
   remark: "",
-  // 2 支付宝（沙箱）/ 3 模拟支付；默认让用户走真实一点的沙箱链路
+  // 2 支付宝（沙箱）/ 4 钱包支付（余额扣款）；默认走沙箱链路
   payType: 2,
 });
 
@@ -179,6 +181,11 @@ function validate() {
     ElMessage.warning("请填写收货地址");
     return false;
   }
+  if (form.payType === 4 && wallet.value
+      && Number(wallet.value.balance) < Number(totalAmount.value)) {
+    ElMessage.warning(`钱包余额不足（当前 ￥${money(wallet.value.balance)}），请先充值或改用支付宝`);
+    return false;
+  }
   return true;
 }
 
@@ -211,7 +218,14 @@ async function handleSubmit() {
   }
 }
 
-onMounted(loadPreview);
+onMounted(async () => {
+  loadPreview();
+  try {
+    wallet.value = await getWallet();
+  } catch {
+    wallet.value = null;
+  }
+});
 </script>
 
 <style scoped>

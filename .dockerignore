@@ -13,3 +13,6 @@ backend/uploads
 doc/screenshots
 scripts
 *.md
+# 本地密钥文件绝不进镜像（容器部署改用环境变量注入）
+backend/alipay.local.yml
+backend/alipay.local.yml.example

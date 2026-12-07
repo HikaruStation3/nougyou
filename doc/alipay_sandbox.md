@@ -34,33 +34,36 @@
 
 ---
 
-## 2. 填配置
+## 2. 填配置（只有一个入口：`backend/alipay.local.yml`）
 
-改 `backend/src/main/resources/application.yml` 的 `alipay` 段：
+密钥**不写进** `application.yml`，也**不依赖**环境变量。复制模板后填三个值：
+
+```bash
+cd backend
+copy alipay.local.yml.example alipay.local.yml   # Windows
+# cp alipay.local.yml.example alipay.local.yml   # macOS / Linux
+```
+
+然后编辑 `backend/alipay.local.yml`：
 
 ```yaml
 alipay:
-  enabled: true                    # ← 打开开关
+  enabled: true
   sandbox: true
-  gateway: https://openapi-sandbox.dl.alipaydev.com/gateway.do
-  app-id: 9021000xxxxxxxxx
-  private-key: 你的应用私钥（单行 Base64，可以带或不带 -----BEGIN 头尾）
-  alipay-public-key: 支付宝页面上的支付宝公钥
-  notify-url: http://localhost:8080/api/v1/pay/alipay/notify
-  return-url: http://localhost:3100/#/pay/result
-  subject-prefix: 钟山镇扶贫助农-
+  app-id: "9021000xxxxxxxxx"
+  private-key: "应用私钥（PKCS#8 单行 Base64）"
+  alipay-public-key: "支付宝页面上的支付宝公钥"
 ```
 
-不想把密钥写进文件，也可以用环境变量（优先级更高，适合答辩前临时注入）：
+为什么只放这一个文件：
 
-```bash
-ALIPAY_ENABLED=true
-ALIPAY_APP_ID=9021000xxxxxxxxx
-ALIPAY_PRIVATE_KEY=<应用私钥>
-ALIPAY_PUBLIC_KEY=<支付宝公钥>
-```
-
-密钥里有 `+ / =` 这些字符，YAML 里建议整行加引号，或直接用环境变量避免转义问题。
+- `application.yml` 顶部已声明 `spring.config.import: optional:file:./alipay.local.yml`，
+  文件存在就自动加载，不存在就安静地退回模拟支付，**不需要改任何启动配置**。
+- 路径兜底两条：`./alipay.local.yml`（工作目录是 `backend`）和 `./backend/alipay.local.yml`
+  （工作目录是项目根），IDEA 直接运行、`scripts/start-backend.ps1`、`java -jar` 都能读到。
+- 该文件已被 `.gitignore` 忽略，不会提交；换机器时连项目目录一起拷走即可，
+  真正实现「带到哪都能读」。新环境没有这个文件时，用 `.example` 复制一份填值。
+- 只有容器部署才建议改用环境变量（镜像里没有这个文件），见第 6 节末尾。
 
 改完重启后端。
 
@@ -125,16 +128,34 @@ curl http://localhost:8080/api/v1/pay/alipay/config
 `return_url` 由浏览器发起，`localhost` 完全没问题。
 部署到公网后，把 `notify-url` 改成真实域名，异步通知会自动接管，`/query` 仍可作为兜底。
 
+**容器部署**：镜像里不会有 `backend/alipay.local.yml`（它被 `.dockerignore` / `.gitignore` 排除），
+所以 docker-compose 需要把密钥以环境变量传入，或在 compose 里把文件挂到容器的 `/app/alipay.local.yml`：
+
+```yaml
+services:
+  backend:
+    environment:
+      ALIPAY_ENABLED: "true"
+      ALIPAY_APP_ID: "9021000xxxxxxxxx"
+      ALIPAY_PRIVATE_KEY: "应用私钥"
+      ALIPAY_PUBLIC_KEY: "支付宝公钥"
+```
+
+`ALIPAY_APP_ID` 等密钥变量仍然被 `application.yml` 之外的本地文件覆盖逻辑兼容——容器里没文件时，
+Spring 会回落到这组环境变量；本地开发则相反，文件优先，不需要设变量。
+
 ---
 
 ## 7. 常见问题
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| `ready:false` | `enabled` 没开，或三个参数有空值 | 看 `/config` 返回的 `missing` |
+| `ready:false` | `backend/alipay.local.yml` 不存在、`enabled` 没开，或三个值有空 | 看 `/config` 返回的 `missing`；确认文件在 `backend/` 下且 `enabled: true` |
+| 换了启动方式（IDEA / jar）后突然 `ready:false` | 旧方式靠环境变量，新进程没继承 | 已改为文件加载，确认 `alipay.local.yml` 在项目里即可，不需要环境变量 |
 | 收银台报「无效的AppID参数」 | APPID 填错，或用了正式环境 APPID | 从沙箱页面重新复制 |
 | 查单报「响应验签失败」 | 把**应用公钥**填成了支付宝公钥 | 换成沙箱页面的「支付宝公钥」 |
 | 收银台报「验签失败 / 签名不正确」 | 应用公钥没粘到沙箱页面，或私钥不匹配 | 重新导出应用公钥并保存 |
+| 收银台报 `invalid-signature`，密钥确认没填错 | 请求签名时把 `sign_type` 剔除了；网关的待验签串包含它 | 用 `buildRequestSignContent`（保留 sign_type）签名 |
 | 付完回来还是「尚未完成支付」 | 支付宝侧有 1~3 秒延迟 | 点「重新查询」，或稍等再看 |
 | 通知一直返回 `failure` | `total_amount` 与订单应付金额不一致 | 查订单金额是否被改动 |
 | 收银台提示「交易已关闭」 | 超过 30 分钟未付款（`timeout_express=30m`） | 回订单列表取消重下 |
@@ -149,11 +170,38 @@ curl http://localhost:8080/api/v1/pay/alipay/config
 不引入官方 `alipay-sdk-java`（40MB 且带一堆传递依赖，本项目是离线 m2repo），
 改用 JDK 自带的 `SHA256withRSA` 实现，代码在 `com.nougyou.payment`：
 
-- `AlipaySigner`：待签名串 = 除 `sign`/`sign_type` 外的非空参数，按参数名 ASCII 升序拼成 `k=v&k=v`；
-  签名 `SHA256withRSA` + Base64。
+- `AlipaySigner`：待签名串 = 剔除 `sign` 后的非空参数，按参数名 ASCII 升序拼成 `k=v&k=v`；
+  **请求签名必须保留 `sign_type=RSA2`**（网关验签时会把它算进去，剔除会报 `invalid-signature`），
+  通知验签则剔除 `sign_type`，代码里用 `buildRequestSignContent` / `buildSignContent` 两个入口区分；
+  签名算法 `SHA256withRSA` + Base64。
 - `AlipayService`：拼公共参数 + `biz_content` → 签名 → 拼收银台 URL；
   查单走 `alipay.trade.query`，对响应节点**原文**验签（不能解析后重新序列化，字段顺序会变）。
 - `AlipayController`：`notify` 验签 + 校验金额后调 `OrderService.markPaidByAlipay`。
 - 幂等：`markPaidByAlipay` 用带 `pay_status=0` 条件的 UPDATE，重复通知/重复查单只生效一次。
 
 安全点：金额比对、归属校验（只能给自己的订单付款）、验签、CSV/Excel 导出不涉及金额篡改。
+
+---
+
+## 9. 参考资料与结论来源
+
+接入时主要看了这几处官方材料（按用途分）：
+
+| 用途 | 链接 |
+| --- | --- |
+| 沙箱控制台（APPID、密钥、沙箱买家账号） | https://open.alipay.com/develop/sandbox/app |
+| 沙箱快速接入（控制台入口、应用配置、网关说明） | https://opendocs.alipay.com/open/0c3cc9 |
+| 生成 RSA2 密钥对（PKCS#8、应用公钥上传） | https://docs.open.alipay.com/291/105971/ |
+| 开放平台密钥工具下载 | https://opendocs.alipay.com/common/02kipk |
+
+两点需要说明，写论文/答辩被问到可以直接讲：
+
+1. **`sign_type` 必须参与请求签名**，这一条**不是从文档抄的**，而是网关错误页自己打印出待验签原文后确认的：
+   ```
+   错误代码 invalid-signature
+   网关生成的验签字符串为：app_id=...&sign_type=RSA2&timestamp=...&version=1.0
+   ```
+   再用同一组参数做对照实验（带 `sign_type` 签名 → 302 跳收银台；不带 → `invalid-signature`）复现，
+   所以以网关行为为准。很多教程与 SDK 默认实现是「剔除 sign_type」，在本网关下不成立。
+2. **响应/通知验签的原文不能反序列化后再序列化**：支付宝签名对象是响应节点的原始 JSON 文本，
+   字段顺序变了就会验签失败，代码里按括号配对截取原文，见 `AlipayService.extractNodeJson`。

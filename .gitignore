@@ -32,3 +32,7 @@ uploads/
 
 # WorkBuddy 本地工作区数据
 .workbuddy/
+
+# 本地支付宝沙箱密钥（真实密钥不入库）
+backend/alipay.local.yml
+backend/settings-local-build.xml

@@ -21,6 +21,7 @@ export const PAY_TYPE = {
   1: "微信支付",
   2: "支付宝（沙箱）",
   3: "模拟支付",
+  4: "余额支付",
 };
 
 export const SETTLE_CYCLE = {

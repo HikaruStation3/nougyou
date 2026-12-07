@@ -116,6 +116,12 @@ const routes = [
         meta: { title: "我的售后", requiresAuth: true },
       },
       {
+        path: "wallet",
+        name: "wallet",
+        component: () => import("../views/Wallet.vue"),
+        meta: { title: "我的钱包", requiresAuth: true },
+      },
+      {
         // 支付宝沙箱同步跳转落地页，return_url 配的就是这个地址
         path: "pay/result",
         name: "pay-result",

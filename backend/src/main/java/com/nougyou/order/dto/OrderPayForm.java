@@ -8,6 +8,6 @@ import lombok.Data;
 @Data
 public class OrderPayForm {
 
-    /** 1 微信 / 2 支付宝 / 3 模拟支付，默认 3 */
+    /** 1 微信 / 2 支付宝 / 3 模拟支付 / 4 余额支付，默认 3 */
     private Integer payType;
 }

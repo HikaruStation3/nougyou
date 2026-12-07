@@ -1,5 +1,6 @@
 import { ElMessageBox } from "element-plus";
 import { getAlipayConfig, getAlipayPayUrl } from "../api/order";
+import { getWallet } from "../api/wallet";
 
 /** 跳转收银台前记下订单号，结果页拿不到回跳参数时可兜底 */
 const PENDING_KEY = "alipay_pending_order";
@@ -69,8 +70,78 @@ export async function choosePayChannel(order, amountText) {
     );
     return "alipay";
   } catch (error) {
-    return error?.action === "cancel" ? "mock" : null;
+    // Element Plus 在 distinguishCancelAndClose 下 reject 的是字符串 'cancel' / 'close'，
+    // 不是 { action } 对象；兼容两种形态，避免点「模拟支付」没反应。
+    const action = typeof error === "string" ? error : error?.action;
+    return action === "cancel" ? "mock" : null;
   }
+}
+
+/**
+ * 按订单下单时记录的支付方式直接执行，不再重复二选一。
+ * 2=支付宝沙箱；4=钱包支付（3 为旧版「模拟支付」，一并按钱包扣款处理）；
+ * 只有历史订单（payType 为空）才回退到选择弹窗。
+ *
+ * @returns {Promise<"alipay" | "wallet" | "mock" | null>}
+ *   alipay=已跳转收银台；wallet=调用方用 payType=4 扣余额；mock=旧逻辑；null=用户取消
+ */
+export async function payByOrderChannel(order, amountText) {
+  const payType = Number(order?.payType);
+
+  if (payType === 2) {
+    const status = await alipayStatus();
+    if (!status.ready) {
+      await ElMessageBox.alert(
+        "支付宝沙箱未配置，暂时无法跳转收银台。请改用钱包支付，或联系管理员补齐密钥。",
+        "无法使用支付宝",
+        { type: "warning", confirmButtonText: "知道了" },
+      ).catch(() => {});
+      return null;
+    }
+    try {
+      await ElMessageBox.confirm(
+        `将跳转支付宝沙箱收银台支付 ￥${amountText}，订单号 ${order.orderNo}。`,
+        "支付宝支付",
+        { type: "info", confirmButtonText: "确认支付", cancelButtonText: "取消" },
+      );
+    } catch {
+      return null;
+    }
+    await gotoAlipayCashier(order);
+    return "alipay";
+  }
+
+  // 4=钱包支付；3=旧版模拟支付，统一改为从余额扣款
+  if (payType === 4 || payType === 3) {
+    let balanceTip = "";
+    try {
+      const wallet = await getWallet();
+      balanceTip = `，当前余额 ￥${Number(wallet.balance).toFixed(2)}`;
+    } catch {
+      // 余额查询失败不阻断，后端扣款时还会再校验
+    }
+    try {
+      await ElMessageBox.confirm(
+        `将从钱包扣款 ￥${amountText}${balanceTip}。`,
+        "钱包支付",
+        { type: "info", confirmButtonText: "确认支付", cancelButtonText: "取消" },
+      );
+    } catch {
+      return null;
+    }
+    return "wallet";
+  }
+
+  // 历史订单没有记录支付方式：保留原来的选择弹窗
+  const channel = await choosePayChannel(order, amountText);
+  if (!channel) {
+    return null;
+  }
+  if (channel === "alipay") {
+    await gotoAlipayCashier(order);
+    return "alipay";
+  }
+  return "mock";
 }
 
 /** 取到收银台地址后整页跳转，离开前记住订单号 */

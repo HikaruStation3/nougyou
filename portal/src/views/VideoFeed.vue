@@ -398,6 +398,7 @@ import {
   deleteComment,
   getComments,
   getFarmerProfile,
+  getVideo,
   getVideos,
   reportView,
   toggleFollow,
@@ -841,6 +842,15 @@ async function openComments(item) {
   commentState.open = true;
   commentState.videoId = item.id;
   commentState.list = [];
+  // 列表里的评论数可能已被他人删除操作改变，打开面板时用视频详情校准一次
+  try {
+    const detail = await getVideo(item.id);
+    if (detail && Number.isFinite(detail.commentCount)) {
+      item.commentCount = detail.commentCount;
+    }
+  } catch {
+    /* 校准失败就沿用列表里的数字，不阻断评论区打开 */
+  }
   commentState.total = item.commentCount || 0;
   commentState.pageTotal = 0;
   commentState.pageNum = 1;

@@ -86,9 +86,15 @@ export interface SalesStatItem {
   refundQty: number;
   refundAmount: number;
   trend: SalesPoint[];
+  /** 商品所属商家 id（管理端平台视角用于区分店铺） */
+  farmerId?: number;
+  /** 商品所属店铺展示名 */
+  shopName?: string;
 }
 
 export interface SalesStatQuery {
+  /** 店铺筛选：仅管理员有效，不传为全平台；农户账号会被后端忽略 */
+  shopId?: number;
   productId?: number;
   startDate?: string;
   endDate?: string;
@@ -123,6 +129,8 @@ export interface ProductAnalysis {
   saleQty: number;
   trendDirection: "up" | "flat" | "down";
   suggestion: string;
+  /** 商品所属店铺展示名，明确建议对象 */
+  shopName?: string;
 }
 
 export interface SalesAnalysisResult {
@@ -130,6 +138,50 @@ export interface SalesAnalysisResult {
   messageId: number;
   answer: string;
   products: ProductAnalysis[];
+  tokenCount: number;
+  /** 分析对象商品 */
+  productId?: number;
+  productName?: string;
+  /** 分析对象所属店铺（建议的接收方） */
+  shopName?: string;
+}
+
+/* ------------------------------- 店铺经营体检 ------------------------------- */
+
+export interface ShopOption {
+  farmerId: number;
+  shopName: string;
+  productCount: number;
+}
+
+export interface ShopCheckRequest {
+  shopId?: number;
+  months?: number;
+  sessionId?: number;
+}
+
+export interface ShopCheckResult {
+  shopId: number;
+  shopName: string;
+  startDate: string;
+  endDate: string;
+  months: number;
+  totalQty: number;
+  totalAmount: number;
+  refundQty: number;
+  refundAmount: number;
+  /** 退款金额占销售额比例（%） */
+  refundRate: number;
+  productCount: number;
+  stockTotal: number;
+  /** 店铺整体库存周转天数，-1 表示区间无成交无法测算 */
+  turnoverDays: number;
+  slowCount: number;
+  topProducts: SalesStatItem[];
+  slowProducts: SalesStatItem[];
+  sessionId: number;
+  messageId: number;
+  answer: string;
   tokenCount: number;
 }
 
@@ -282,6 +334,24 @@ const AIAPI = {
   salesAnalysis(data: SalesAnalysisRequest) {
     return request<any, SalesAnalysisResult>({
       url: `${AI_BASE_URL}/sales/analysis`,
+      method: "post",
+      data,
+      timeout: 120000,
+    });
+  },
+
+  /** 统计页店铺下拉：管理员返回全部店铺，农户只返回自己 */
+  salesShops() {
+    return request<any, ShopOption[]>({
+      url: `${AI_BASE_URL}/sales/shops`,
+      method: "get",
+    });
+  },
+
+  /** 店铺经营体检：主体是店铺，产出风险诊断与建议动作 */
+  salesShopCheck(data: ShopCheckRequest) {
+    return request<any, ShopCheckResult>({
+      url: `${AI_BASE_URL}/sales/shop-check`,
       method: "post",
       data,
       timeout: 120000,

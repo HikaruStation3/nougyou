@@ -27,12 +27,12 @@ public interface AiSalesStatMapper {
                    SUM(i.subtotal)         AS amount
             FROM order_item i
             JOIN orders o ON o.id = i.order_id
-            WHERE o.farmer_id = #{farmerId}
-              AND o.deleted = 0
+            WHERE o.deleted = 0
               AND o.pay_status = 1
               AND o.order_status &lt;&gt; 4
               AND o.create_time &gt;= #{start}
               AND o.create_time &lt; #{end}
+              <if test="farmerId != null">AND o.farmer_id = #{farmerId}</if>
               <if test="productId != null">AND i.product_id = #{productId}</if>
             GROUP BY i.product_id, month
             ORDER BY i.product_id, month
@@ -50,10 +50,10 @@ public interface AiSalesStatMapper {
                    SUM(a.refund_amount)                      AS refundAmount
             FROM after_sale a
             JOIN order_item i ON i.id = a.order_item_id
-            WHERE a.farmer_id = #{farmerId}
-              AND a.status = 2
+            WHERE a.status = 2
               AND a.create_time &gt;= #{start}
               AND a.create_time &lt; #{end}
+              <if test="farmerId != null">AND a.farmer_id = #{farmerId}</if>
               <if test="productId != null">AND i.product_id = #{productId}</if>
             GROUP BY i.product_id
             </script>

@@ -304,4 +304,4 @@ API_BASE=http://localhost:8081 python scripts/order_smoke_test.py --concurrency
 
 1. **找不到「去支付」**：先确认在「待付款」标签，按钮在订单卡片右下角；已支付的单不会再显示。
 2. **刷新后店铺名没出现**：登录态缓存在 sessionStorage，退出重新登录一次即可。
-3. **数据想复原**：手工测试会真实写库（订单、库存、销量都会变）。答辩前重新导入 `doc/zhongshan_farm_init.sql` 即可回到初始数据，或告诉我，我帮你写一个只清测试订单的脚本。
+3. **数据想复原**：手工测试会真实写库（订单、库存、销量都会变）。答辩前重新导入 `doc/zhongshan_farm_init.sql` + `doc/backup_data.sql` 即可回到初始数据，或告诉我，我帮你写一个只清测试订单的脚本。

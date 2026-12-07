@@ -767,7 +767,7 @@ curl -s -H "Authorization: Bearer $BUYER01" http://localhost:8081/api/v1/product
 | 结算单 | #8（entrust 3，2026-11，84 元） |
 | 商品 | 商品 9 库存 25 → 23（下单 2 件预占） |
 
-**答辩前想回到干净数据**：重新导入 `doc/zhongshan_farm_init.sql`。
+**答辩前想回到干净数据**：重新导入 `doc/zhongshan_farm_init.sql` + `doc/backup_data.sql`。
 
 > 注意：当前库在售商品只有 7 个，与该 SQL 里的 10 个不一致，说明现在的库不是直接由这份 SQL 初始化的。**导入前先备份**（`mysqldump -uroot -p123456 nougyou > backup.sql`），否则会把现有演示数据冲掉。
 

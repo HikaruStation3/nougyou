@@ -418,7 +418,7 @@ pnpm dev
 手工测试会真实写库 —— 委托关系、订单、结算单、库存全都会留下痕迹。答辩前想回到干净状态：
 
 1. **先备份**：`mysqldump -uroot -p123456 nougyou > backup.sql`（不备份别往下走）。
-2. 再决定要不要重新导入 `doc/zhongshan_farm_init.sql`。
+2. 再决定要不要重新导入 `doc/zhongshan_farm_init.sql` + `doc/backup_data.sql`。
 
 **注意一个坑**：当前库在售商品只有 7 个，而那份 SQL 里有 10 个 —— 说明现在的库不是它初始化出来的。直接导入会把现有演示数据冲掉，导入前务必确认。
 

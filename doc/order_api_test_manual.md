@@ -582,4 +582,4 @@ python -c "import openpyxl;ws=openpyxl.load_workbook('orders.xlsx').active;print
 | 后台时间筛选查不到 | 空格没编码或时分秒写成 `00:00` | 用 `2026-11-26 00:00:00` 并 URL 编码 |
 | 商家登录后看不到店铺名 | 连的是改动前的旧实例 | 重启后端，或改用 8080 |
 
-> 测试会真实写库：订单会留在管理端列表里，商品库存也会变化。答辩前如需干净数据，重新导入 `doc/zhongshan_farm_init.sql` 即可。
+> 测试会真实写库：订单会留在管理端列表里，商品库存也会变化。答辩前如需干净数据，重新导入 `doc/zhongshan_farm_init.sql` + `doc/backup_data.sql` 即可。

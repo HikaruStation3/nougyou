@@ -88,7 +88,9 @@ nougyou:
       cron: "${ORDER_AUTO_CONFIRM_CRON:0 40 0 * * ?}"
   ai:
     # AI 客服对话参数
-    model-name: ${GLM_MODEL:glm-4-flash}
+    # 模型名只在上面 spring.ai.openai.chat.options.model 配一处，
+    # 这里引用同一个值，避免「实际调用的模型」和「会话记录展示的模型」两处漂移
+    model-name: ${spring.ai.openai.chat.options.model}
     # 携带的历史消息条数（一问一答算 2 条）
     history-size: 10
     # SSE 超时（毫秒）

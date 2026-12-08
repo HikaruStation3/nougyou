@@ -1,6 +1,8 @@
 import axios from "axios";
 import { ElMessage } from "element-plus";
 
+// 登录态存在 localStorage：同一浏览器只保留一份凭证，
+// 任意标签页登录新账号都会覆盖旧账号（一个浏览器 = 一个账号）。
 const TOKEN_KEY = "portal_token";
 const REFRESH_TOKEN_KEY = "portal_refresh_token";
 const USER_KEY = "portal_user";
@@ -11,7 +13,7 @@ const http = axios.create({
 });
 
 http.interceptors.request.use((config) => {
-  const token = sessionStorage.getItem(TOKEN_KEY);
+  const token = localStorage.getItem(TOKEN_KEY);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -22,9 +24,9 @@ http.interceptors.request.use((config) => {
 let refreshing = null;
 
 function clearLoginState() {
-  sessionStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(REFRESH_TOKEN_KEY);
-  sessionStorage.removeItem(USER_KEY);
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
 }
 
 /**
@@ -36,7 +38,7 @@ function refreshAccessToken() {
   if (refreshing) {
     return refreshing;
   }
-  const refreshToken = sessionStorage.getItem(REFRESH_TOKEN_KEY);
+  const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
   if (!refreshToken) {
     return Promise.reject(new Error("没有可用的刷新令牌"));
   }
@@ -49,9 +51,9 @@ function refreshAccessToken() {
         err.business = true;
         throw err;
       }
-      sessionStorage.setItem(TOKEN_KEY, body.data.accessToken);
+      localStorage.setItem(TOKEN_KEY, body.data.accessToken);
       if (body.data.refreshToken) {
-        sessionStorage.setItem(REFRESH_TOKEN_KEY, body.data.refreshToken);
+        localStorage.setItem(REFRESH_TOKEN_KEY, body.data.refreshToken);
       }
       return body.data.accessToken;
     })

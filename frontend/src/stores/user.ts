@@ -7,7 +7,14 @@ import { AuthStorage } from "@/utils/auth";
 import { usePermissionStoreHook } from "@/stores/permission";
 import { useDictStoreHook } from "@/stores/dict";
 import { useTagsViewStore } from "@/stores";
-import { cleanupSseServices } from "@/composables";
+import { cleanupSseServices, useRecentMenus } from "@/composables";
+
+/** 清理跟着账号走的本地痕迹：最近访问、字典缓存、多页签记录 */
+function clearAccountScopedCaches(): void {
+  useRecentMenus().clearRecentMenus();
+  useDictStoreHook().clearDictCache();
+  useTagsViewStore().delAllViews();
+}
 
 export const useUserStore = defineStore("user", () => {
   // 用户信息
@@ -21,8 +28,10 @@ export const useUserStore = defineStore("user", () => {
   async function login(loginRequest: LoginRequest): Promise<void> {
     const { accessToken, refreshToken } = await AuthAPI.login(loginRequest);
     rememberMe.value = loginRequest.rememberMe ?? false;
+    // 一个浏览器只允许一个账号：先清掉上一个账号留下的界面痕迹，再写入新凭证
+    clearAccountScopedCaches();
     AuthStorage.setTokens(accessToken, refreshToken, rememberMe.value);
-    // 勾选「记住账号」时只记住用户名，凭证不进 localStorage
+    // 凭证本身常驻 localStorage；「记住账号」只决定是否回填用户名
     AuthStorage.setRememberedUsername(loginRequest.username, rememberMe.value);
   }
 

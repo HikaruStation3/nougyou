@@ -204,7 +204,7 @@ const router = createRouter({
 /** 读取本地缓存的用户信息，用于路由级角色校验 */
 function cachedUser() {
   try {
-    return JSON.parse(sessionStorage.getItem("portal_user") || "null");
+    return JSON.parse(localStorage.getItem("portal_user") || "null");
   } catch {
     return null;
   }
@@ -214,7 +214,7 @@ router.beforeEach((to) => {
   document.title = to.meta.title
     ? `${to.meta.title} · Nougyou`
     : "Nougyou 用户门户";
-  if (to.meta.requiresAuth && !sessionStorage.getItem("portal_token")) {
+  if (to.meta.requiresAuth && !localStorage.getItem("portal_token")) {
     return { name: "login", query: { redirect: to.fullPath } };
   }
   // 商家专属页面（如我的农产品）仅对农户商家开放，买家误入时提示并回首页

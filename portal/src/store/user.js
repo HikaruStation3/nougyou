@@ -2,32 +2,34 @@ import { reactive } from "vue";
 import http from "../api/http";
 import { TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY } from "../api/http";
 
+// 用户信息与凭证都放 localStorage：同一浏览器只有一份，
+// 换账号即覆盖，配合 utils/authSync 让其他标签页跟着刷新。
 const state = reactive({
-  user: JSON.parse(sessionStorage.getItem(USER_KEY) || "null"),
+  user: JSON.parse(localStorage.getItem(USER_KEY) || "null"),
 });
 
 export function useUserStore() {
   async function loadUser() {
     const data = await http.get("/users/me");
     state.user = data;
-    sessionStorage.setItem(USER_KEY, JSON.stringify(data));
+    localStorage.setItem(USER_KEY, JSON.stringify(data));
     return data;
   }
 
   function saveLogin(result) {
-    sessionStorage.setItem(TOKEN_KEY, result.accessToken);
-    sessionStorage.setItem(REFRESH_TOKEN_KEY, result.refreshToken);
+    localStorage.setItem(TOKEN_KEY, result.accessToken);
+    localStorage.setItem(REFRESH_TOKEN_KEY, result.refreshToken);
   }
 
   function logout() {
-    sessionStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem(REFRESH_TOKEN_KEY);
-    sessionStorage.removeItem(USER_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
     state.user = null;
   }
 
   function isLoggedIn() {
-    return Boolean(sessionStorage.getItem(TOKEN_KEY));
+    return Boolean(localStorage.getItem(TOKEN_KEY));
   }
 
   return { state, loadUser, saveLogin, logout, isLoggedIn };

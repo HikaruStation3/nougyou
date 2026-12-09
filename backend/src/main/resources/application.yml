@@ -28,7 +28,8 @@ spring:
   ai:
     openai:
       # 智谱 GLM 提供 OpenAI 兼容接口
-      api-key: ${GLM_API_KEY:这里填智谱ai的key}
+      # 通过环境变量 GLM_API_KEY 注入，禁止把真实 Key 写进代码
+      api-key: ${GLM_API_KEY:sk-no-key-configured}
       base-url: ${GLM_BASE_URL:https://open.bigmodel.cn/api/paas/v4}
       chat:
         # GLM 的对话路径为 /api/paas/v4/chat/completions
@@ -97,6 +98,8 @@ nougyou:
     timeout-ms: 180000
     # 单次提问最大字数
     max-question-length: 1000
+    # 是否启用数据库查询工具（Spring AI Tool Calling）
+    tools-enabled: ${AI_TOOLS_ENABLED:true}
 
 alipay:
   # 支付宝沙箱（电脑网站支付）。

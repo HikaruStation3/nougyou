@@ -74,6 +74,13 @@ const routes = [
         meta: { title: "我的咨询" },
       },
       {
+        // AI 智能客服：商家在个人中心进入，数据范围限于本人店铺
+        path: "assistant",
+        name: "assistant",
+        component: () => import("../views/AiAssistant.vue"),
+        meta: { title: "AI 智能客服", requiresAuth: true },
+      },
+      {
         path: "products",
         name: "products",
         component: () => import("../views/ProductsList.vue"),

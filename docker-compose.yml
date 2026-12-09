@@ -76,8 +76,8 @@ services:
       MINIO_PRIVATE_BUCKET: nougyou-private
       # 生产环境请通过 .env 或系统环境变量覆盖
       JWT_SECRET: ${JWT_SECRET:-nougyou-jwt-secret-key-change-me-0123456789abcdef}
-      # AI 客服（智谱 GLM），未配置时使用占位值保证服务能启动（AI 功能调用会失败）
-      GLM_API_KEY: ${GLM_API_KEY:-sk-no-key-configured}
+      # AI 客服（智谱 GLM）：通过环境变量 GLM_API_KEY 注入（可写在 .env 中），禁止写进仓库
+      GLM_API_KEY: ${GLM_API_KEY:-}
       GLM_MODEL: ${GLM_MODEL:-glm-4-flash}
     ports:
       - "8080:8080"

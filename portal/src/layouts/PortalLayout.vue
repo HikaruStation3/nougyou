@@ -57,6 +57,9 @@
                   <el-dropdown-item command="consult"
                     >我的咨询</el-dropdown-item
                   >
+                  <el-dropdown-item command="assistant"
+                    >AI 智能客服</el-dropdown-item
+                  >
                   <el-dropdown-item v-if="isFarmer" command="merchant-workbench"
                     >商家工作台</el-dropdown-item
                   >
@@ -185,6 +188,7 @@ const COMMAND_ROUTES = {
   cart: "/cart",
   wallet: "/wallet",
   consult: "/consult",
+  assistant: "/assistant",
   "merchant-workbench": "/merchant/workbench",
   merchant: "/merchant/projects",
   "merchant-products": "/merchant/products",

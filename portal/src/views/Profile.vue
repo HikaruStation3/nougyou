@@ -17,6 +17,23 @@
         </div>
       </div>
 
+      <el-card shadow="never" class="ai-card">
+        <div class="ai-card-body">
+          <div class="ai-badge">AI</div>
+          <div class="ai-text">
+            <h3>
+              AI 智能客服
+              <el-tag v-if="isFarmer" size="small" type="success" effect="plain">商家专属</el-tag>
+            </h3>
+            <p v-if="isFarmer">
+              商品库存、我的订单、近期销量都可以直接问，只基于你自己店铺的数据回答。
+            </p>
+            <p v-else>商品价格、库存与在售情况可以直接问，涉及订单只返回你自己的记录。</p>
+          </div>
+          <el-button type="primary" @click="router.push('/assistant')">进入客服</el-button>
+        </div>
+      </el-card>
+
       <el-card shadow="never" class="info-card">
         <template #header>账号信息</template>
         <el-descriptions :column="2" border>
@@ -65,6 +82,8 @@ const roleNames = computed(() => {
 
 /** 仅商家账号有店铺名，买家/管理员不展示 */
 const shopName = computed(() => store.state.user?.shopName || "");
+
+const isFarmer = computed(() => (store.state.user?.roles || []).includes("FARMER"));
 
 const initials = computed(() => {
   const name = store.state.user?.nickname || store.state.user?.username || "U";

@@ -99,19 +99,15 @@ public class MenuController {
             routes.add(route("/system", "Layout", "/system", "系统管理", "el-icon-Setting",
                     "/system/" + redirect, systemMenus));
         }
-        // 农户商家侧：AI 对话 + 销量统计
+        // 农户商家侧：销量统计（AI 客服对话已迁到用户门户的「个人中心」，不再挂管理后台）
         List<Map<String, Object>> aiMenus = new ArrayList<>();
-        if (perms.contains("ai:chat:menu")) {
-            aiMenus.add(route("chat", "ai/chat/index", "AiChat",
-                    "AI 对话", "el-icon-ChatDotRound", null, null));
-        }
         if (perms.contains("ai:salesStat")) {
             aiMenus.add(route("stat", "ai/stat/index", "AiSalesStat",
                     "销量统计", "el-icon-DataAnalysis", null, null));
         }
         if (!aiMenus.isEmpty()) {
             String redirect = String.valueOf(aiMenus.get(0).get("path"));
-            routes.add(route("/ai", "Layout", "/ai", "AI 助手", "el-icon-ChatDotRound",
+            routes.add(route("/ai", "Layout", "/ai", "经营数据", "el-icon-DataAnalysis",
                     "/ai/" + redirect, aiMenus));
         }
         if (perms.contains("file:upload:menu")) {

@@ -21,4 +21,6 @@ public class AiProperties {
     private long timeoutMs = 180_000L;
     /** 单次提问最大字数 */
     private int maxQuestionLength = 1000;
+    /** 是否启用数据库查询工具（工具链调用）；模型不支持 function calling 时可关闭 */
+    private boolean toolsEnabled = true;
 }

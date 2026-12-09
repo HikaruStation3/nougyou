@@ -30,6 +30,13 @@ verify_*.png
 # 本地上传兜底目录（MinIO 不可用时存放上传的视频与图片）
 uploads/
 
+# 本地环境变量（模型密钥、数据库口令等，禁止入库）
+.env
+.env.*
+!.env.example
+backend/.env
+backend/src/main/resources/application-local.yml
+
 # WorkBuddy 本地工作区数据
 .workbuddy/
 

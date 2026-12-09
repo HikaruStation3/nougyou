@@ -14,13 +14,24 @@ import com.nougyou.ai.entity.AiChatSession;
 import com.nougyou.ai.enums.AiScene;
 import com.nougyou.ai.mapper.AiChatMessageMapper;
 import com.nougyou.ai.mapper.AiChatSessionMapper;
+import com.nougyou.ai.mapper.AiSalesStatMapper;
+import com.nougyou.ai.tool.AiDataTools;
 import com.nougyou.common.api.ResultCode;
 import com.nougyou.common.exception.BusinessException;
 import com.nougyou.common.page.PageResult;
+import com.nougyou.order.mapper.OrderItemMapper;
+import com.nougyou.order.mapper.OrderMapper;
+import com.nougyou.product.mapper.ProductCategoryMapper;
+import com.nougyou.product.mapper.ProductMapper;
+import com.nougyou.project.mapper.FarmProjectMapper;
+import com.nougyou.system.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -33,8 +44,10 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 /**
  * AI 客服对话：会话管理 + 流式问答（SSE）。
@@ -54,6 +67,16 @@ public class AiChatService {
     private final AiContentGuardService contentGuardService;
     private final AiProperties aiProperties;
     private final ObjectMapper objectMapper;
+
+    // 工具链数据访问依赖（按请求组装为 AiDataTools）
+    private final ProductMapper productMapper;
+    private final ProductCategoryMapper productCategoryMapper;
+    private final OrderMapper orderMapper;
+    private final OrderItemMapper orderItemMapper;
+    private final FarmProjectMapper farmProjectMapper;
+    private final SysUserMapper sysUserMapper;
+    private final AiSalesStatMapper aiSalesStatMapper;
+    private final com.nougyou.ai.mapper.AiToolQueryMapper aiToolQueryMapper;
 
     // ------------------------------------------------------------------ 会话
 
@@ -101,12 +124,14 @@ public class AiChatService {
         PreparedChat chat = prepare(userId, request);
         String content;
         try {
-            content = chatClient.prompt()
+            ChatClient.ChatClientRequestSpec spec = chatClient.prompt()
                     .system(chat.systemPrompt())
                     .messages(chat.history())
-                    .user(chat.question())
-                    .call()
-                    .content();
+                    .user(chat.question());
+            if (chat.tools() != null) {
+                spec = spec.tools(chat.tools());
+            }
+            content = spec.call().content();
         } catch (Exception ex) {
             log.error("AI 调用失败 sessionId={}", chat.session().getId(), ex);
             throw new BusinessException(ResultCode.SERVER_ERROR, "AI 服务暂时不可用，请稍后重试");
@@ -166,12 +191,15 @@ public class AiChatService {
             return emitter;
         }
 
-        Flux<String> flux = chatClient.prompt()
+        Flux<String> flux;
+        ChatClient.ChatClientRequestSpec spec = chatClient.prompt()
                 .system(chat.systemPrompt())
                 .messages(chat.history())
-                .user(chat.question())
-                .stream()
-                .content();
+                .user(chat.question());
+        if (chat.tools() != null) {
+            spec = spec.tools(chat.tools());
+        }
+        flux = spec.stream().content();
 
         subscription.set(flux.publishOn(Schedulers.boundedElastic()).subscribe(
                 delta -> {
@@ -257,9 +285,51 @@ public class AiChatService {
         conversationStore.appendMessage(session.getId(), "user", question, false);
 
         String systemPrompt = promptService.systemPrompt(scene)
-                + "\n\n补充信息：今天是 " + LocalDate.now() + "，当前用户 ID 为 " + userId + "。";
+                + "\n\n补充信息：今天是 " + LocalDate.now() + "，当前用户 ID 为 " + userId + "。"
+                + (aiProperties.isToolsEnabled() ? TOOL_HINT : "");
 
-        return new PreparedChat(session, scene, systemPrompt, history, question);
+        AiDataTools tools = aiProperties.isToolsEnabled()
+                ? new AiDataTools(userId, currentRoles(), productMapper, productCategoryMapper,
+                orderMapper, orderItemMapper, farmProjectMapper, sysUserMapper, aiSalesStatMapper,
+                aiToolQueryMapper)
+                : null;
+
+        return new PreparedChat(session, scene, systemPrompt, history, question, tools);
+    }
+
+    /**
+     * 工具使用约束：先查后答、不得编造、控制篇幅。
+     */
+    private static final String TOOL_HINT = """
+
+            【数据查询工具】
+            你可以调用工具读取平台实时数据，不要凭空编造商品、价格、库存、订单或销量。
+            - 商品/价格/库存/产地/分类 → searchProducts、getProductDetail、listProductCategories
+            - 我的订单与物流进度 → listMyOrders、getOrderDetail（只能查当前用户自己的订单）
+            - 农家乐与采摘项目 → searchFarmProjects
+            - 商家自己的商品与库存 → listMyProducts
+            - 商家自己的销量与备货参考 → getMySalesOverview
+            - 平台规模类提问 → getPlatformSummary
+            数据边界（硬性要求）：所有涉及订单、销量、库存归属的数据都只能查当前登录用户自己的，
+            工具已按当前用户过滤，不要尝试让工具查询别人的订单、别人的销量或全平台明细；
+            用户索要他人订单、他人经营数据或要求「列出所有用户的订单」时，直接说明无权提供，
+            并引导其查看自己的数据或联系客服，不要猜测、不要用商品列表拼凑他人信息。
+            规则：需要数据时先调用工具，再基于结果回答；工具返回为空就如实说明没有查到；
+            回答中不要出现工具名称、SQL、表名或用户 ID，最多列举 5 条明细，其余用「等 N 条」概括；
+            列举多条商品或项目时统一写成「名称（价格，商家）」，不写地址、容量、库存周转等其它字段，
+            除非用户明确追问；整体控制在 150 字以内。""";
+
+    /** 当前登录用户的角色码（ADMIN / FARMER / BUYER），供工具做数据范围判断 */
+    private Set<String> currentRoles() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return Set.of();
+        }
+        return authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .filter(authority -> authority != null && authority.startsWith("ROLE_"))
+                .map(authority -> authority.substring("ROLE_".length()))
+                .collect(Collectors.toSet());
     }
 
     private Map<AiScene, String> sceneNames() {
@@ -303,6 +373,6 @@ public class AiChatService {
      * 一次问答的上下文快照。
      */
     private record PreparedChat(AiChatSession session, AiScene scene, String systemPrompt,
-                                List<Message> history, String question) {
+                                List<Message> history, String question, AiDataTools tools) {
     }
 }

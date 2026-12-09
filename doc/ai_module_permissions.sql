@@ -6,7 +6,9 @@
 
 USE `nougyou`;
 
--- 1. 农户商家：销量统计菜单 + 可行性分析按钮（挂在已有「AI 对话」菜单下）
+-- 1. 农户商家：销量统计菜单 + 可行性分析按钮
+--    注意：AI 客服对话入口已迁至用户门户（portal）的「个人中心 → AI 智能客服」，
+--    管理后台只保留销量统计；`ai:chat:menu` 权限点保留，仅作为销量统计的父节点分组使用。
 INSERT IGNORE INTO `sys_permission` (`parent_id`,`name`,`code`,`type`,`sort`)
 SELECT id, '销量统计', 'ai:salesStat', 'MENU', 2 FROM `sys_permission` WHERE `code` = 'ai:chat:menu';
 

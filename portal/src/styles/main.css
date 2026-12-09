@@ -312,6 +312,58 @@ a {
   border-radius: 16px;
 }
 
+/* 个人中心：AI 智能客服入口 */
+.ai-card {
+  margin-bottom: 24px;
+  border-radius: 16px;
+  border: 1px solid var(--el-color-primary-light-7);
+  background: linear-gradient(120deg, #f2faf5, #ffffff);
+}
+
+.ai-card .el-card__body {
+  padding: 18px 22px;
+}
+
+.ai-card-body {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ai-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #63b985, #2e9e5b);
+  border-radius: 14px;
+}
+
+.ai-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-text h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.ai-text p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--portal-muted);
+}
+
 .info-actions {
   display: flex;
   justify-content: flex-end;

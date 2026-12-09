@@ -85,6 +85,7 @@ import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { Plus, Promotion, VideoPause } from "@element-plus/icons-vue";
 import aiApi from "../api/ai";
+import { getAccessToken } from "../api/http";
 import { useUserStore } from "../store/user";
 
 const SCENE_CODE = "BIZ_CONSULT";
@@ -229,7 +230,7 @@ function stop() {
 
 onMounted(async () => {
   // 未登录直接引导去登录，避免发请求拿 401
-  if (!sessionStorage.getItem("portal_token")) {
+  if (!getAccessToken()) {
     ElMessage.warning("请先登录后使用智能客服");
     router.replace({ name: "login", query: { redirect: "/assistant" } });
     return;

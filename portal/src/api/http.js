@@ -7,6 +7,14 @@ const TOKEN_KEY = "portal_token";
 const REFRESH_TOKEN_KEY = "portal_refresh_token";
 const USER_KEY = "portal_user";
 
+/**
+ * 读取当前访问令牌。SSE（fetch 读流）这类走不到 axios 拦截器的场景统一用它，
+ * 以后存储介质再变（sessionStorage/localStorage）只需改这一处。
+ */
+export function getAccessToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
 const http = axios.create({
   baseURL: "/api/v1",
   timeout: 15000,

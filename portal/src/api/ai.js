@@ -1,4 +1,4 @@
-import http, { TOKEN_KEY } from "./http";
+import http, { getAccessToken } from "./http";
 
 /** 业务场景：经营咨询（商家客服主场景） */
 export const AI_SCENES = [
@@ -72,7 +72,7 @@ const aiApi = {
    * 事件序列：meta → delta… → done / error
    */
   async chatStream(payload, handlers, signal) {
-    const token = sessionStorage.getItem(TOKEN_KEY);
+    const token = getAccessToken();
     const response = await fetch(`${AI_BASE}/chat/stream`, {
       method: "POST",
       headers: {

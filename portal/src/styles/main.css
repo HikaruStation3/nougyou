@@ -1,11 +1,12 @@
 :root {
-  --el-color-primary: #2e9e5b;
-  --el-color-primary-light-3: #63b985;
-  --el-color-primary-light-5: #96d0ac;
-  --el-color-primary-light-7: #c6e6d3;
-  --el-color-primary-light-8: #dcefe3;
-  --el-color-primary-light-9: #eef8f1;
-  --el-color-primary-dark-2: #257e48;
+  /* 品牌色由亮草绿调深为林地绿，与首页的墨色/陶土红同一套气质 */
+  --el-color-primary: #2f6b46;
+  --el-color-primary-light-3: #abcfc0;
+  --el-color-primary-light-5: #97bba6;
+  --el-color-primary-light-7: #c7dbc9;
+  --el-color-primary-light-8: #e0e8e0;
+  --el-color-primary-light-9: #eff4f0;
+  --el-color-primary-dark-2: #265638;
   --portal-text: #1f2d24;
   --portal-muted: #6b7c72;
   --portal-border: #e3ebe6;
@@ -381,5 +382,104 @@ a {
 
   .auth-form {
     padding: 32px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   门户头部与底部：与首页的编辑式版式统一（暖纸底 + 墨色文字 + 陶土红强调）
+   只改配色与描边，不动结构与交互，其余页面头部同步保持一致
+--------------------------------------------------------------------------- */
+.portal-nav {
+  background: rgba(247, 244, 237, 0.92);
+  border-bottom-color: #e2dbcb;
+}
+
+.portal-nav .brand {
+  color: #1c2620;
+}
+
+.portal-nav .brand-logo,
+.portal-nav .brand-logo.large {
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.portal-nav .nav-links {
+  color: #545f57;
+}
+
+.portal-nav .nav-link {
+  position: relative;
+  padding-bottom: 3px;
+  transition: color 200ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.portal-nav .nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 1px;
+  background: #9c4a24;
+  transition: width 220ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.portal-nav .nav-link:hover,
+.portal-nav .nav-link.router-link-active {
+  color: #1c2620;
+}
+
+.portal-nav .nav-link.router-link-active::after {
+  width: 100%;
+}
+
+.portal-nav .el-button--primary {
+  background: #1c2620;
+  border-color: #1c2620;
+  border-radius: 2px;
+}
+
+.portal-nav .el-button--primary:hover,
+.portal-nav .el-button--primary:focus {
+  background: #16201a;
+  border-color: #16201a;
+}
+
+.portal-footer {
+  border-top-color: #e2dbcb;
+  color: #8a938c;
+}
+
+/* 小屏：导航条改为可横向滚动，避免链接互相压叠 */
+@media (max-width: 900px) {
+  .portal-nav .nav-inner {
+    gap: 12px;
+    padding: 0 14px;
+  }
+
+  .portal-nav .nav-links {
+    justify-content: flex-start;
+    overflow-x: auto;
+    min-width: 0;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .portal-nav .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .portal-nav .nav-link,
+  .portal-nav .brand,
+  .portal-nav .nav-actions {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .portal-nav .brand-name {
+    display: none;
   }
 }

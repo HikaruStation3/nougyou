@@ -125,10 +125,45 @@ export const usePermissionStore = defineStore("permission", () => {
     return snapshotPromise;
   }
 
+  /**
+   * 当前账号可访问的第一个菜单页面路径。
+   *
+   * 用于非平台管理员（农户 / 买家）落到 `/dashboard` 时的重定向：
+   * 优先取动态菜单中的第一个叶子页面（农户 → `/ai/stat`，买家 → `/consult/chat`），
+   * 跳过静态路由（`/`、`/login`、`/redirect`）以及隐藏菜单。
+   */
+  const firstAccessibleMenuPath = computed(() => {
+    const constantPaths = new Set(constantRoutes.map((route) => route.path));
+
+    const walk = (list: RouteRecordRaw[], basePath: string): string => {
+      for (const route of list) {
+        // 静态路由不是业务菜单，不能作为落脚点
+        if (constantPaths.has(route.path)) continue;
+        if ((route.meta as { hidden?: boolean } | undefined)?.hidden) continue;
+
+        const fullPath = route.path.startsWith("/")
+          ? route.path
+          : `${basePath.replace(/\/+$/, "")}/${route.path.replace(/^\/+/, "")}`;
+
+        const children = route.children ?? [];
+        if (children.length > 0) {
+          const childPath = walk(children as RouteRecordRaw[], fullPath);
+          if (childPath) return childPath;
+          continue;
+        }
+        if (route.component) return fullPath;
+      }
+      return "";
+    };
+
+    return walk(routes.value, "");
+  });
+
   return {
     routes,
     mixLayoutSideMenus,
     isRouteGenerated,
+    firstAccessibleMenuPath,
     generateRoutes,
     setMixLayoutSideMenus,
     resetRouter,

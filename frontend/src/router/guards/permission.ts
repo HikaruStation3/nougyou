@@ -2,6 +2,7 @@ import type { RouteRecordRaw } from "vue-router";
 import NProgress from "@/plugins/nprogress";
 import router from "@/router";
 import { usePermissionStore, useUserStore } from "@/stores";
+import { ROLE_ROOT } from "@/constants";
 import { setupSse, addRecentMenu } from "@/composables";
 
 /**
@@ -57,6 +58,23 @@ export function setupPermissionGuard() {
           return { path: "/", replace: true };
         }
         return "/404";
+      }
+
+      // 首页（平台概览）仅平台管理员可访问：页面会无条件请求用户/订单/商品/项目等管理端统计接口，
+      // 农户、买家落在这里只会触发一连串 403。非管理员改为落到其第一个有权限的菜单页。
+      if (to.path === "/dashboard") {
+        const { roles = [], perms = [] } = userStore.userInfo || {};
+        const isPlatformAdmin =
+          roles.includes("ADMIN") ||
+          roles.includes(ROLE_ROOT) ||
+          perms.includes("sys:user:query");
+
+        if (!isPlatformAdmin) {
+          const targetPath = permissionStore.firstAccessibleMenuPath || "/profile";
+          if (targetPath !== to.path) {
+            return { path: targetPath, replace: true };
+          }
+        }
       }
 
       // 动态标题

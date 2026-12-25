@@ -49,13 +49,6 @@ const FarmerApplyAPI = {
     });
   },
 
-  getDetail(id: string) {
-    return request<any, FarmerApplyItem>({
-      url: `${FARMER_APPLY_BASE_URL}/${id}`,
-      method: "get",
-    });
-  },
-
   audit(id: string, data: FarmerApplyAuditForm) {
     return request<any, FarmerApplyItem>({
       url: `${FARMER_APPLY_BASE_URL}/${id}/audit`,

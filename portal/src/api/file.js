@@ -32,8 +32,3 @@ export function uploadFile(file, bizType = "product", onProgress) {
     }
   });
 }
-
-/** 删除 MinIO 中的文件 */
-export function deleteFile(filePath) {
-  return http.delete("/files", { params: { filePath } });
-}

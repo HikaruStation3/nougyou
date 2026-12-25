@@ -118,14 +118,6 @@ const EntrustAPI = {
     });
   },
 
-  /** 重置「今日已执行」标记：清掉上次结算/到期扫描记录，让调度器在当前时刻重新判断（演示用） */
-  resetScheduleToday() {
-    return request<any, EntrustScheduleConfigVO>({
-      url: `${ADMIN_ENTRUST_BASE_URL}/schedule/reset`,
-      method: "post",
-    });
-  },
-
   /** API-095 生成月度结算单 */
   settle(id: string, settleMonth: string) {
     return request<any, SettlementVO>({

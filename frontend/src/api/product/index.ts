@@ -1,8 +1,6 @@
 import request from "@/utils/request";
 
 const PRODUCT_BASE_URL = "/api/v1/products";
-const CATEGORY_BASE_URL = "/api/v1/categories";
-const FARMER_PRODUCT_BASE_URL = "/api/v1/farmer/products";
 const ADMIN_PRODUCT_BASE_URL = "/api/v1/admin/products";
 
 export interface ProductQueryParams {
@@ -43,22 +41,6 @@ export interface ProductDetailItem extends ProductItem {
   entrustId?: string;
 }
 
-export interface ProductForm {
-  categoryId?: string;
-  name?: string;
-  cover?: string;
-  images?: string[];
-  price?: number;
-  originalPrice?: number;
-  stock?: number;
-  unit?: string;
-  weight?: number;
-  origin?: string;
-  isPoverty?: number;
-  description?: string;
-  shelfStatus?: number;
-}
-
 export interface CategoryItem {
   id: string;
   name: string;
@@ -79,74 +61,11 @@ export interface CategoryForm {
 }
 
 const ProductAPI = {
-  /* ---------------- 公开（API-040 / API-041 / API-042） ---------------- */
-  getCategoryTree(onlyEnabled: boolean = true) {
-    return request<any, CategoryItem[]>({
-      url: CATEGORY_BASE_URL,
-      method: "get",
-      params: { onlyEnabled },
-    });
-  },
-
-  getPage(queryParams: ProductQueryParams) {
-    return request<any, PageResult<ProductItem>>({
-      url: PRODUCT_BASE_URL,
-      method: "get",
-      params: queryParams,
-    });
-  },
-
+  /* ---------------- 公开（API-041 商品详情） ---------------- */
   getDetail(id: string) {
     return request<any, ProductDetailItem>({
       url: `${PRODUCT_BASE_URL}/${id}`,
       method: "get",
-    });
-  },
-
-  /* ---------------- 农户商家（API-043 ~ API-046） ---------------- */
-  getMyPage(queryParams: ProductQueryParams) {
-    return request<any, PageResult<ProductItem>>({
-      url: FARMER_PRODUCT_BASE_URL,
-      method: "get",
-      params: queryParams,
-    });
-  },
-
-  getMyDetail(id: string) {
-    return request<any, ProductDetailItem>({
-      url: `${FARMER_PRODUCT_BASE_URL}/${id}`,
-      method: "get",
-    });
-  },
-
-  create(data: ProductForm) {
-    return request<any, ProductItem>({
-      url: FARMER_PRODUCT_BASE_URL,
-      method: "post",
-      data,
-    });
-  },
-
-  update(id: string, data: ProductForm) {
-    return request<any, ProductItem>({
-      url: `${FARMER_PRODUCT_BASE_URL}/${id}`,
-      method: "put",
-      data,
-    });
-  },
-
-  shelf(id: string, shelfStatus: number) {
-    return request<any, ProductItem>({
-      url: `${FARMER_PRODUCT_BASE_URL}/${id}/shelf`,
-      method: "put",
-      data: { shelfStatus },
-    });
-  },
-
-  remove(id: string) {
-    return request<any, void>({
-      url: `${FARMER_PRODUCT_BASE_URL}/${id}`,
-      method: "delete",
     });
   },
 

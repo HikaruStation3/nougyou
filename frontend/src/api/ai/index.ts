@@ -1,5 +1,4 @@
 import request from "@/utils/request";
-import { AuthStorage } from "@/utils/auth";
 
 /** 业务场景：经营咨询 / 销售数据统计 / 销售可行性分析 */
 export type AiSceneCode = "BIZ_CONSULT" | "SALE_STAT" | "SALE_ANALYSIS";
@@ -25,42 +24,6 @@ export interface ChatMessage {
   content: string;
   flagged: boolean;
   createTime: string;
-}
-
-export interface ChatRequest {
-  /** 为空时按 sceneCode 新建会话 */
-  sessionId?: number;
-  sceneCode?: AiSceneCode;
-  question: string;
-}
-
-export interface ChatReply {
-  sessionId: number;
-  messageId: number;
-  content: string;
-  flagged: boolean;
-}
-
-/** 流式事件：meta 建立会话 → delta 增量 → done 结束 */
-export interface ChatStreamMeta {
-  sessionId: number;
-  sceneCode: AiSceneCode;
-  sceneName: string;
-}
-
-export interface ChatStreamDone {
-  sessionId: number;
-  messageId: number;
-  content: string;
-  blocked: boolean;
-  flagged: boolean;
-}
-
-export interface ChatStreamHandlers {
-  onMeta?: (meta: ChatStreamMeta) => void;
-  onDelta?: (content: string) => void;
-  onDone?: (done: ChatStreamDone) => void;
-  onError?: (message: string) => void;
 }
 
 const AI_BASE_URL = "/api/v1/ai";
@@ -226,101 +189,7 @@ export interface PromptSaveRequest {
 }
 
 
-interface SseFrame {
-  event: string;
-  data?: any;
-}
-
-function parseSseFrame(raw: string): SseFrame | null {
-  const frame: SseFrame = { event: "message" };
-  const dataLines: string[] = [];
-
-  for (const line of raw.split("\n")) {
-    if (!line || line.startsWith(":")) continue;
-    if (line.startsWith("event:")) {
-      frame.event = line.slice(6).trim();
-    } else if (line.startsWith("data:")) {
-      dataLines.push(line.slice(5).replace(/^ /, ""));
-    }
-  }
-
-  if (!dataLines.length) return null;
-
-  const data = dataLines.join("\n");
-  try {
-    frame.data = JSON.parse(data);
-  } catch {
-    frame.data = data;
-  }
-  return frame;
-}
-
-function dispatchEvent(frame: SseFrame | null, handlers: ChatStreamHandlers) {
-  if (!frame) return;
-
-  switch (frame.event) {
-    case "meta":
-      handlers.onMeta?.(frame.data as ChatStreamMeta);
-      break;
-    case "delta": {
-      const content = typeof frame.data === "string" ? frame.data : frame.data?.content;
-      if (content) handlers.onDelta?.(content);
-      break;
-    }
-    case "done":
-      handlers.onDone?.(frame.data as ChatStreamDone);
-      break;
-    case "error":
-      handlers.onError?.(frame.data?.message ?? "AI 服务暂时不可用");
-      break;
-    default:
-      break;
-  }
-}
-
-/**
- * 收到业务终态（done/error）后，最多再等多久让服务端正常关闭 SSE 连接。
- * 超时则主动断开，保证前端一定能从「生成中」状态恢复。
- */
-const STREAM_END_TIMEOUT_MS = 5000;
-
 const AIAPI = {
-  /** 新建会话 */
-  createSession(data: { sceneCode?: AiSceneCode; title?: string } = {}) {
-    return request<any, ChatSession>({
-      url: `${AI_BASE_URL}/sessions`,
-      method: "post",
-      data,
-    });
-  },
-
-  /** 我的会话列表 */
-  listSessions(params: { pageNum?: number; pageSize?: number; sceneCode?: AiSceneCode } = {}) {
-    return request<any, PageResult<ChatSession>>({
-      url: `${AI_BASE_URL}/sessions`,
-      method: "get",
-      params,
-    });
-  },
-
-  /** 会话历史消息 */
-  listMessages(sessionId: number, params: { pageNum?: number; pageSize?: number } = {}) {
-    return request<any, PageResult<ChatMessage>>({
-      url: `${AI_BASE_URL}/sessions/${sessionId}/messages`,
-      method: "get",
-      params,
-    });
-  },
-
-  /** 非流式问答（降级/脚本用） */
-  chat(data: ChatRequest) {
-    return request<any, ChatReply>({
-      url: `${AI_BASE_URL}/chat`,
-      method: "post",
-      data,
-    });
-  },
-
   /** 销量与库存统计（FR-027），仅本店数据 */
   salesStat(params: SalesStatQuery = {}) {
     return request<any, SalesStatResult>({
@@ -408,93 +277,6 @@ const AIAPI = {
       url: `${ADMIN_AI_BASE_URL}/prompts/${id}/enable`,
       method: "put",
     });
-  },
-
-  /**
-   * 流式问答。EventSource 无法携带 Authorization 与请求体，故用 fetch 读取 SSE 流。
-   */
-  async chatStream(
-    data: ChatRequest,
-    handlers: ChatStreamHandlers,
-    signal?: AbortSignal
-  ): Promise<void> {
-    const token = AuthStorage.getAccessToken();
-    const response = await fetch(`${import.meta.env.VITE_APP_BASE_API}${AI_BASE_URL}/chat/stream`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json;charset=utf-8",
-        Accept: "text/event-stream",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify(data),
-      signal,
-    });
-
-    if (!response.ok || !response.body) {
-      let message = `请求失败（${response.status}）`;
-      try {
-        const payload = await response.json();
-        message = payload?.msg || payload?.message || message;
-      } catch {
-        // 非 JSON 响应沿用默认提示
-      }
-      if (response.status === 401) {
-        message = "登录状态已过期，请重新登录";
-      }
-      throw new Error(message);
-    }
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder("utf-8");
-    let buffer = "";
-    // done / error 即业务终态。正常情况下服务端随后会关闭连接，循环自然结束；
-    // 若中间代理或服务端迟迟不关连接，看门狗会在超时后主动断开，
-    // 避免 UI 永远停留在「生成中」（停止生成按钮不消失）。
-    let finished = false;
-    let watchdog: ReturnType<typeof setTimeout> | null = null;
-    const armWatchdog = () => {
-      if (watchdog) return;
-      watchdog = setTimeout(() => {
-        reader.cancel().catch(() => undefined);
-      }, STREAM_END_TIMEOUT_MS);
-    };
-    const wrapped: ChatStreamHandlers = {
-      ...handlers,
-      onDone(done) {
-        finished = true;
-        handlers.onDone?.(done);
-        armWatchdog();
-      },
-      onError(message) {
-        finished = true;
-        handlers.onError?.(message);
-        armWatchdog();
-      },
-    };
-
-    try {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
-
-        let boundary = buffer.indexOf("\n\n");
-        while (boundary >= 0) {
-          const raw = buffer.slice(0, boundary);
-          buffer = buffer.slice(boundary + 2);
-          dispatchEvent(parseSseFrame(raw), wrapped);
-          boundary = buffer.indexOf("\n\n");
-        }
-      }
-
-      // 流结束时补处理最后一个未以空行收尾的事件
-      if (!finished && buffer.trim()) {
-        dispatchEvent(parseSseFrame(buffer), wrapped);
-      }
-    } finally {
-      if (watchdog) clearTimeout(watchdog);
-    }
   },
 };
 

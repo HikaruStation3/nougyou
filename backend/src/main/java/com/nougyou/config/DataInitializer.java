@@ -47,8 +47,6 @@ public class DataInitializer implements ApplicationRunner {
             new PermissionSeed("角色查询", "sys:role:query", "BUTTON", 7),
             new PermissionSeed("角色授权", "sys:role:update", "BUTTON", 8),
             new PermissionSeed("角色管理", "sys:role:menu", "MENU", 19),
-            new PermissionSeed("AI 对话", "ai:chat:menu", "MENU", 9),
-            new PermissionSeed("AI 对话调用", "ai:chat:use", "BUTTON", 10),
             new PermissionSeed("文件上传", "file:upload:menu", "MENU", 11),
             new PermissionSeed("文件上传", "file:upload", "BUTTON", 12),
             new PermissionSeed("文件删除", "file:delete", "BUTTON", 13),
@@ -155,7 +153,6 @@ public class DataInitializer implements ApplicationRunner {
             .toList();
 
     private static final List<String> FARMER_PERMISSION_CODES = List.of(
-            "ai:chat:menu", "ai:chat:use",
             "file:upload:menu", "file:upload", "file:delete",
             "product:view", "order:create", "order:manage",
             "product:list", "product:detail", "product:my",

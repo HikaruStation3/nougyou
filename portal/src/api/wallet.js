@@ -19,8 +19,3 @@ export function rechargeWallet(amount) {
 export function withdrawWallet(data) {
   return http.post("/wallet/withdraw", data);
 }
-
-/** 沙箱充值单查询，回跳后可轮询 */
-export function getRechargeStatus(rechargeNo) {
-  return http.get(`/wallet/recharge/${rechargeNo}`);
-}

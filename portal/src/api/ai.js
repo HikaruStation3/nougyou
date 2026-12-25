@@ -1,10 +1,5 @@
 import http, { getAccessToken } from "./http";
 
-/** 业务场景：经营咨询（商家客服主场景） */
-export const AI_SCENES = [
-  { code: "BIZ_CONSULT", name: "经营咨询" },
-];
-
 const AI_BASE = "/api/v1/ai";
 /** done / error 到达后最多再等多久让服务端关连接，避免「停止生成」按钮卡住 */
 const STREAM_END_TIMEOUT_MS = 5000;

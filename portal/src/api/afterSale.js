@@ -13,10 +13,6 @@ export function getMyAfterSales(params) {
   return http.get("/after-sales", { params });
 }
 
-export function getAfterSale(id) {
-  return http.get(`/after-sales/${id}`);
-}
-
 /** 订单详情页按明细展示售后进度 */
 export function getOrderAfterSales(orderId) {
   return http.get(`/after-sales/by-order/${orderId}`);

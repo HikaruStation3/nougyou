@@ -20,10 +20,6 @@ export function getReceivedEntrusts(params) {
   return http.get("/entrusts/received", { params });
 }
 
-export function getEntrust(id) {
-  return http.get(`/entrusts/${id}`);
-}
-
 export function confirmEntrust(id, data) {
   return http.put(`/entrusts/${id}/confirm`, data);
 }

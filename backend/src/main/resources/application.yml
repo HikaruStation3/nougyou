@@ -18,7 +18,7 @@ spring:
     password: ${MYSQL_PASSWORD:123456}
   servlet:
     multipart:
-      # 短视频按接口文档限制 100MB（API-113），单请求略放宽以容纳表单字段
+      # 单文件上传上限，保留余量以容纳表单字段
       max-file-size: 100MB
       max-request-size: 110MB
   mvc:

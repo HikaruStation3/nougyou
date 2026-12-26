@@ -16,7 +16,7 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
       # 首次启动自动执行（数据卷为空时）：
-      #   01 → 结构：35 张业务表 + 1 个统计视图（纯 DDL，可重复执行）
+      #   01 → 结构：31 张业务表 + 1 个统计视图（纯 DDL，可重复执行）
       #   02 → 数据：演示数据（纯 INSERT IGNORE，账号密码均为 123456）
       - ./doc/zhongshan_farm_init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./doc/backup_data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro

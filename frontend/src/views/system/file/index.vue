@@ -5,7 +5,7 @@
         <div>
           <h2 class="file-page__title">文件上传</h2>
           <p class="file-page__subtitle">
-            身份证、贫困证明、商品图、头像与短视频统一走此接口；文件按业务类型归档到独立目录。
+            身份证、贫困证明、商品图、头像与资讯封面统一走此接口；文件按业务类型归档到独立目录。
           </p>
         </div>
         <el-tag type="success" effect="plain" round>MinIO 对象存储</el-tag>
@@ -14,7 +14,7 @@
         type="info"
         :closable="false"
         show-icon
-        title="图片仅支持 jpg / jpeg / png，单文件不超过 5MB；短视频仅支持 mp4，不超过 100MB。MinIO 不可用时自动落本地磁盘，地址依然可直接访问。"
+        title="图片仅支持 jpg / jpeg / png，单文件不超过 5MB。MinIO 不可用时自动落本地磁盘，地址依然可直接访问。"
       />
     </el-card>
 
@@ -90,12 +90,6 @@
                 fit="contain"
                 class="result__image"
                 preview-teleported
-              />
-              <video
-                v-else-if="isVideo(uploaded)"
-                :src="mediaUrl(uploaded.url)"
-                class="result__video"
-                controls
               />
               <div v-else class="result__file">
                 <el-icon><Document /></el-icon>
@@ -186,14 +180,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { ElMessage, ElMessageBox, type UploadRawFile, type UploadRequestOptions } from "element-plus";
-import {
-  Avatar,
-  Document,
-  Files,
-  Picture,
-  UploadFilled,
-  VideoCamera,
-} from "@element-plus/icons-vue";
+import { Avatar, Document, Files, Picture, UploadFilled } from "@element-plus/icons-vue";
 import FileAPI, { type FileBizType, type FileInfo } from "@/api/file";
 import { mediaUrl } from "@/utils/media";
 
@@ -240,16 +227,6 @@ const bizTypes: BizTypeOption[] = [
     extensionText: "jpg / jpeg / png",
     accept: ".jpg,.jpeg,.png",
     maxMB: 5,
-  },
-  {
-    value: "video",
-    label: "短视频",
-    desc: "商家发布的助农短视频",
-    icon: VideoCamera,
-    exts: ["mp4"],
-    extensionText: "mp4",
-    accept: ".mp4",
-    maxMB: 100,
   },
   {
     value: "avatar",
@@ -324,10 +301,6 @@ async function handleUpload(options: UploadRequestOptions) {
 
 function isImage(file: FileInfo) {
   return (file.contentType || "").startsWith("image/");
-}
-
-function isVideo(file: FileInfo) {
-  return (file.contentType || "").startsWith("video/");
 }
 
 function formatSize(size?: number) {
@@ -501,12 +474,6 @@ function resetResult() {
 .result__image {
   max-width: 100%;
   max-height: 260px;
-}
-
-.result__video {
-  width: 100%;
-  max-height: 280px;
-  background: #000;
 }
 
 .result__file {

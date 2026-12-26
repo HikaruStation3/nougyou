@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-把库内的图片/视频地址迁移到 MinIO。
+把库内的图片地址迁移到 MinIO。
 
 规则：
   1. /api/v1/files/local/idcard|proof/...  -> /api/v1/files/secure/...      （私有桶引用）
@@ -44,7 +44,6 @@ TARGETS = {
     "cms_news": [("cover", False, True)],
     "cms_policy": [("cover", False, True)],
     "farm_project": [("cover", False, True), ("images", True, True)],
-    "video": [("cover", False, True), ("video_url", False, True)],
     "sys_user": [("avatar", False, True)],
     # 分类图标允许直接写 Element Plus 图标名，非路径值不能当成脏数据
     "product_category": [("icon", False, False)],

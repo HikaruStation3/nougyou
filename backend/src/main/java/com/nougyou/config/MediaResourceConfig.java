@@ -14,9 +14,9 @@ import java.nio.file.Paths;
  * 媒体静态资源映射。
  * <p>
  * 1）{@code /api/v1/media/**} 指向打包在 resources/static/media 下的演示素材，
- * 让种子数据里的短视频在没有 MinIO 的机器上也能直接播放；
+ * 让种子数据在没有 MinIO 的机器上也能直接访问；
  * 2）{@code /api/v1/files/local/**} 指向本地兜底上传目录，
- * MinIO 不可用时 MinioFileService 会把文件落在这里，{@code <video>} 也能按 Range 请求拖动进度条。
+ * MinIO 不可用时 MinioFileService 会把公开文件落在这里；
  */
 @Configuration
 public class MediaResourceConfig implements WebMvcConfigurer {

@@ -129,24 +129,12 @@
       <el-card shadow="never" class="panel-card">
         <template #header>
           <div class="panel-head">
-            <span>内容与委托</span>
+            <span>委托销售</span>
           </div>
         </template>
         <ul class="order-list">
           <li>
             <span class="order-dot dot-wait"></span>
-            <span class="order-label">视频审核中</span>
-            <strong>{{ data.videoAuditPending }}</strong>
-            <span class="order-hint">等待管理员审核</span>
-          </li>
-          <li>
-            <span class="order-dot dot-reject"></span>
-            <span class="order-label">视频被驳回</span>
-            <strong>{{ data.videoRejected }}</strong>
-            <span class="order-hint">修改后可重新提交</span>
-          </li>
-          <li>
-            <span class="order-dot dot-done"></span>
             <span class="order-label">委托关系中</span>
             <strong>{{ data.entrustCount }}</strong>
             <el-button text type="primary" @click="router.push('/merchant/entrusts')">
@@ -248,8 +236,6 @@ const data = reactive({
   todayAmount: 0,
   monthAmount: 0,
   afterSalePending: 0,
-  videoAuditPending: 0,
-  videoRejected: 0,
   entrustCount: 0,
   stockWarnList: [],
 });
@@ -536,10 +522,6 @@ onMounted(async () => {
 
 .dot-done {
   background: #2e9e5b;
-}
-
-.dot-reject {
-  background: #e05b4d;
 }
 
 .order-label {

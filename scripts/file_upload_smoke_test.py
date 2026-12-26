@@ -3,13 +3,13 @@
 """文件上传模块（API-113）冒烟测试 —— 双桶版本。
 
 覆盖：
-  1. 公开桶：商品图 / 头像 / 短视频返回固定直链，匿名可访问
+  1. 公开桶：商品图 / 头像返回固定直链，匿名可访问
   2. 私有桶：身份证 / 贫困证明返回 /api/v1/files/secure/... 持久引用 + 短期签名地址
   3. 私有对象去掉签名后匿名访问必须 403；未登录访问 secure 路径必须 401
   4. 业务类型必填、取值非法、格式非法、图片超过 5MB
-  5. 短视频 6MB 可通过，mp4 不能当商品图
+  5. 已下线的 video 业务类型与 mp4 均被拒绝
   6. 未登录上传 401；买家无 file:delete 权限删除 403
-  7. 旧版 POST /api/v1/files 兼容，并按扩展名归档到 video / product
+  7. 旧版 POST /api/v1/files 兼容，仅接收图片并归档到 product
   8. 管理员按持久引用删除后，签名地址失效
 
 前置条件：MinIO 已在 9000 端口运行，后端已重启加载双桶配置。
@@ -227,16 +227,9 @@ def main():
     status, data = upload(buyer, "clip.mp4", mp4_6m, "video/mp4", "product")
     check("mp4 不能当商品图", status == 200 and data.get("code") == "A0400", data.get("msg", ""))
 
-    # 5. 短视频 6MB 可以通过
+    # 5. 短视频已下线：video 业务类型与 mp4 均不再接收
     status, data = upload(buyer, "clip.mp4", mp4_6m, "video/mp4", "video")
-    video = data.get("data") or {}
-    if check("买家上传 6MB 短视频", status == 200 and data.get("code") == "00000",
-             f"{status} {data.get('msg')}"):
-        created.append(video.get("path"))
-        check("短视频归档到公开桶 video 目录", "/nougyou/video/" in (video.get("path") or ""),
-              video.get("path") or "")
-        check("短视频 MIME 为 video/mp4", video.get("contentType") == "video/mp4",
-              str(video.get("contentType")))
+    check("video 业务类型已下线", status == 200 and data.get("code") == "A0400", data.get("msg", ""))
 
     # 6. 鉴权
     status, data = upload(None, "poverty.png", small_png, "image/png", "proof")
@@ -249,13 +242,8 @@ def main():
 
     # 7. 旧版接口兼容
     status, data = upload(admin, "legacy-video.mp4", mp4_6m, "video/mp4", path="/api/v1/files")
-    legacy_video = data.get("data") or {}
-    if check("旧版接口可传 mp4", status == 200 and data.get("code") == "00000",
-             f"{status} {data.get('msg')}"):
-        created.append(legacy_video.get("url"))
-        check("旧版 mp4 归入 video 目录",
-              str(legacy_video.get("objectName", "")).startswith("video/"),
-              str(legacy_video.get("objectName")))
+    check("旧版接口不再接收 mp4", status == 200 and data.get("code") == "A0400",
+          f"{status} {data.get('msg')}")
 
     status, data = upload(admin, "legacy.png", small_png, "image/png", path="/api/v1/files")
     legacy_png = data.get("data") or {}

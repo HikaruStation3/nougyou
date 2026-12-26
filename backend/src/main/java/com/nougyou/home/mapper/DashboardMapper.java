@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * 商家工作台只读聚合查询（API-112）。
- * 售后、视频、委托属于其他模块，此处只做统计，不引入对应实体，避免模块间循环依赖。
+ * 售后、委托属于其他模块，此处只做统计，不引入对应实体，避免模块间循环依赖。
  * 所有金额口径统一为「已支付且未退款」的订单实付金额（pay_status = 1）。
  */
 @Mapper
@@ -52,10 +52,6 @@ public interface DashboardMapper {
 
     @Select("SELECT COUNT(1) FROM after_sale WHERE farmer_id = #{farmerId} AND status = 0")
     int countAfterSalePending(@Param("farmerId") Long farmerId);
-
-    @Select("SELECT COUNT(1) FROM video "
-            + "WHERE farmer_id = #{farmerId} AND deleted = 0 AND audit_status = #{auditStatus}")
-    int countVideos(@Param("farmerId") Long farmerId, @Param("auditStatus") int auditStatus);
 
     @Select("SELECT COUNT(1) FROM entrust_sale "
             + "WHERE status = 1 AND (entrust_user_id = #{userId} OR agent_user_id = #{userId})")

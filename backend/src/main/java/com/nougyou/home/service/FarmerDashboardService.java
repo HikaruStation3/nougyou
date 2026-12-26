@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * 商家经营概览（API-112 / FR-014）。
- * 六类汇总查询拼成一个工作台，全部只读：商品、订单、售后、视频、委托。
+ * 五类汇总查询拼成一个工作台，全部只读：商品、订单、售后、委托。
  * 成交额口径：已支付且非取消订单的实付金额，按支付时间落在今日 / 本月统计。
  */
 @Service
@@ -29,9 +29,6 @@ public class FarmerDashboardService {
     private static final int ORDER_WAIT_SHIP = 1;
     private static final int ORDER_WAIT_RECEIVE = 2;
     private static final int ORDER_FINISHED = 3;
-
-    private static final int VIDEO_AUDIT_PENDING = 0;
-    private static final int VIDEO_AUDIT_REJECTED = 2;
 
     private final DashboardMapper dashboardMapper;
 
@@ -64,8 +61,6 @@ public class FarmerDashboardService {
                 .todayAmount(amount(dashboardMapper.sumPaidAmount(farmerId, todayStart, tomorrowStart)))
                 .monthAmount(amount(dashboardMapper.sumPaidAmount(farmerId, monthStart, nextMonthStart)))
                 .afterSalePending(dashboardMapper.countAfterSalePending(farmerId))
-                .videoAuditPending(dashboardMapper.countVideos(farmerId, VIDEO_AUDIT_PENDING))
-                .videoRejected(dashboardMapper.countVideos(farmerId, VIDEO_AUDIT_REJECTED))
                 .entrustCount(dashboardMapper.countActiveEntrusts(farmerId))
                 .stockWarnList(stockWarnList)
                 .build();

@@ -1,7 +1,7 @@
 # 文件上传模块测试手册（API-113）
 
 > 对应需求：FR-013（入驻申请需上传身份证、贫困证明）；接口文档 sheet「接口清单」第 113 行。
-> 适用范围：买家、农户商家、管理员三类角色；身份证、贫困证明、商品图、头像、短视频统一走本接口。
+> 适用范围：买家、农户商家、管理员三类角色；身份证、贫困证明、商品图、头像统一走本接口。
 
 ---
 
@@ -11,12 +11,12 @@
 | --- | --- |
 | 上传接口 | `POST /api/v1/files/upload`（multipart/form-data） |
 | 必填参数 | `file` 文件；`bizType` 业务类型 |
-| 业务类型 | `idcard` 身份证 / `proof` 贫困证明 / `product` 商品图 / `video` 短视频 / `avatar` 头像 |
+| 业务类型 | `idcard` 身份证 / `proof` 贫困证明 / `product` 商品图 / `avatar` 头像 |
 | 返回结构 | `{ url, path, privateFile, bizType, name, size, contentType }`（UploadVO） |
 | 存储 | 双桶：公开内容进 `nougyou`（固定直链），身份证/贫困证明进 `nougyou-private`（私有，读时下发 2 小时签名地址） |
 | 目录规则 | `{bizType}/{yyyy}/{MM}/{uuid}.{ext}`，例如 `proof/2026/11/xxxx.png` |
 | 删除接口 | `DELETE /api/v1/files?filePath={path}`，仅 `file:delete`（管理员、商家） |
-| 兼容接口 | `POST /api/v1/files` 保留旧调用：mp4 归 `video/`，图片归 `product/`，均进公开桶 |
+| 兼容接口 | `POST /api/v1/files` 保留旧调用：仅接收图片，归 `product/` 进公开桶 |
 
 ### 1.1 校验规则
 
@@ -25,7 +25,6 @@
 | idcard | jpg / jpeg / png | 5MB | 私有 | 身份证正反面 |
 | proof | jpg / jpeg / png | 5MB | 私有 | 贫困证明，入驻申请必传 |
 | product | jpg / jpeg / png | 5MB | 公开 | 商品图集、农家乐图片、封面、售后凭证 |
-| video | mp4 | 100MB | 公开 | 短视频，容器上限同为 100MB |
 | avatar | jpg / jpeg / png | 5MB | 公开 | 用户头像 |
 
 统一错误口径：业务校验失败返回 HTTP 200 + `code=A0400`；未登录 401 + `A0230`；无权限 403 + `A0301`；超过 multipart 上限返回 HTTP 413 + `A0400`。
@@ -36,7 +35,7 @@
 
 测试环境：`http://localhost:8081`（`--nougyou.captcha.enabled=false`），MinIO 已启动（9000/9001），公开桶 `nougyou` + 私有桶 `nougyou-private`。
 测试脚本：`python scripts/file_upload_smoke_test.py --base http://localhost:8081`
-实测结果：**31 / 31 通过**（2026-12-01）。
+脚本共 28 项检查（含已下线的短视频类型被拒用例），以实际输出为准。
 
 | # | 用例 | 请求要点 | 预期 | 实测 |
 | --- | --- | --- | --- | --- |
@@ -53,10 +52,10 @@
 | 11 | 图片拒绝非图片 | `bizType=product`，txt | `A0400`「仅支持 jpg/jpeg/png」 | ✅ |
 | 12 | 图片超 5MB | `bizType=product`，6.44MB png | `A0400`「不能超过 5MB」 | ✅ |
 | 13 | mp4 不能当商品图 | `bizType=product`，mp4 | `A0400` 格式错误 | ✅ |
-| 14 | 短视频 6MB 可上传 | `bizType=video`，6MB mp4 | 200，归公开桶 `video/` | ✅ `video/mp4` |
+| 14 | 视频类型已下线 | `bizType=video`，6MB mp4 | `A0400` 不支持的业务类型 | ✅ |
 | 15 | 未登录上传 | 不带令牌 | 401 `A0230` | ✅ |
 | 16 | 买家删除文件 | buyer01 调 DELETE | 403 `A0301`（买家只有 `file:upload`） | ✅ |
-| 17 | 旧接口 mp4 | `POST /api/v1/files` | 200，`objectName` 以 `video/` 开头 | ✅ |
+| 17 | 旧接口拒绝 mp4 | `POST /api/v1/files`，mp4 | `A0400` 格式错误 | ✅ |
 | 18 | 旧接口图片 | `POST /api/v1/files` | 200，`objectName` 以 `product/` 开头 | ✅ |
 | 19 | 管理员删除私有文件 | DELETE `path` | 200，随后签名地址返回 **404** | ✅ |
 
@@ -70,11 +69,11 @@
 
 1. `pnpm dev` 启动管理端（3000），admin 登录。
 2. 左侧菜单：**工具箱 → 文件上传**（组件 `views/system/file/index.vue`，菜单权限 `file:upload:menu`）。
-3. 页面左侧选择业务类型（身份证 / 贫困证明 / 商品图 / 短视频 / 头像），下方会显示该类型的格式与大小提示。
+3. 页面左侧选择业务类型（身份证 / 贫困证明 / 商品图 / 头像），下方会显示该类型的格式与大小提示。
 4. 拖拽或点击上传：
    - 客户端先校验扩展名与大小，不符合直接 toast，不发请求；
    - 上传中显示百分比进度；
-   - 成功后右侧展示预览（图片可点击放大，视频可播放）、文件名、大小、MIME、**存储引用**、**访问权限**。
+   - 成功后右侧展示预览（图片可点击放大）、文件名、大小、MIME、**存储引用**、**访问权限**。
 5. 点击「复制引用」拿到的是库表应保存的值：公开文件是 `http://localhost:9000/nougyou/...` 固定直链；私有文件是 `/api/v1/files/secure/...`，本身不可直接打开，预览用的签名地址 2 小时后失效。
 6. 有 `file:delete` 时可删除，删除后对象与引用立即失效。
 7. 本次会话上传的文件会出现在「本次上传记录」表中（仅前端内存，刷新即清空），私有文件会标「私有」标签。
@@ -95,7 +94,6 @@
 | --- | --- | --- |
 | 商家 → 我的农产品 → 新增/编辑 → 商品图集 | `MerchantProducts.vue` | product |
 | 商家 → 我的农家乐 → 封面/图集 | `MerchantProjects.vue` | product |
-| 商家 → 短视频 → 发布（视频 / 封面） | `MerchantVideos.vue` | video / product |
 | 管理端 → 个人中心 → 头像 | `views/profile/index.vue` | avatar |
 
 ---
@@ -104,11 +102,11 @@
 
 1. **买家必须有 `file:upload`**：原 `BUYER_PERMISSION_CODES` 没有该权限，买家上传证明材料会 403。已补入 `DataInitializer`，并在 `zhongshan_farm_init.sql` 的买家角色权限中补 `(2,13)`；旧库启动后端会自动补齐，无需手工刷库。
 2. **bizType 不传不会走默认值**：接口文档标注必填，服务端返回 `A0400`，避免材料被错误归档到商品目录。
-3. **视频上限 100MB 是两道**：业务层校验 `file.getSize()`，Spring multipart 也会在进 Controller 前拦截，已在全局异常处理里统一成「文件大小超过 100MB 上限」（HTTP 413）。
-4. **旧接口仍可用**：门户历史页面与短视频上传仍可能调用 `POST /api/v1/files`，该入口按扩展名自动归类，不要删除。
-5. **MIME 不信任客户端**：服务端按扩展名映射 `image/jpeg`、`image/png`、`video/mp4` 写入对象存储，避免把 html 伪装成图片直出。
+3. **图片上限 5MB 由业务层校验**：服务端校验 `file.getSize()`；Spring multipart 的 100MB 上限仅作大请求兜底。
+4. **旧接口仅保留图片兼容**：历史图片上传仍可能调用 `POST /api/v1/files`，统一归入 `product/`，mp4 等非图片格式会被拒绝。
+5. **MIME 不信任客户端**：服务端按扩展名映射 `image/jpeg`、`image/png` 写入对象存储，避免把 html 伪装成图片直出。
 6. **私有材料不回显、不落盘**：`idcard` / `proof` 只进私有桶，业务表存 `/api/v1/files/secure/...`；读取时由 `FarmerApplyService` 换成 2 小时签名地址。MinIO 不可用时这两类上传直接报错，不会退回本地磁盘。
-7. **公开文件才允许本地兜底**：`product` / `avatar` / `video` 在 MinIO 不可用时落 `backend/uploads`，返回 `/api/v1/files/local/...`；启动 MinIO 后新文件走 `http://localhost:9000/nougyou/{biz}/...`，两种地址可共存。
+7. **公开文件才允许本地兜底**：`product` / `avatar` 在 MinIO 不可用时落 `backend/uploads`，返回 `/api/v1/files/local/...`；启动 MinIO 后新文件走 `http://localhost:9000/nougyou/{biz}/...`，两种地址可共存。
 8. **删除是物理删除**：按 `path` 判断桶（secure → 私有桶，本地前缀 → 磁盘，其余 → 公开桶），对象立即移除，历史 URL 失效；演示时不要删除种子数据引用的图片。
 9. **本模块没有文件表**：接口文档未定义文件列表/下载接口，上传记录只在管理端页面内存中展示；如后续需要「文件库」再补表与列表接口。
 10. **售后凭证用 `product`**：`proof` 已专指贫困证明（私有），售后图片改为公开桶，避免后台售后列表裂图。
@@ -134,7 +132,7 @@ cd portal && npm run build
 cd ../frontend && npm run build-only
 ```
 
-预期：脚本输出 `结果：31/31 通过`；两个前端构建均成功。
+预期：脚本输出 `结果：28/28 通过`；两个前端构建均成功。
 
 ---
 
@@ -156,9 +154,9 @@ cd ../frontend && npm run build-only
 
 1. 打开 http://localhost:9001 → Buckets，应看到 `nougyou`（68 objects / 22MiB）与 `nougyou-private`（9 objects / 297KiB）。
 2. 门户首页 http://localhost:3100，政策、资讯、商品图正常显示；F12 → Network 中图片地址为 `http://localhost:9000/nougyou/seed/img/...`，状态 200。
-3. 管理端「商品审核 / 项目审核 / 视频审核 / 售后处理」四个列表，缩略图不应裂图。
+3. 管理端「商品审核 / 项目审核 / 售后处理」列表，缩略图不应裂图。
 
-### 6.3 公开上传（`product` / `avatar` / `video`）
+### 6.3 公开上传（`product` / `avatar`）
 
 管理端「工具箱 → 文件上传」，业务类型选「商品图」，上传一张 jpg：
 
@@ -192,7 +190,7 @@ cd ../frontend && npm run build-only
 
 | 场景 | 入口 | 预期 |
 | --- | --- | --- |
-| 旧版上传接口 | 门户「短视频发布」传视频 + 封面 | 200，桶内落到 `video/`、`product/` |
+| 旧版上传接口 | 直接调用 `POST /api/v1/files` 传图片 | 200，桶内落到 `product/`；mp4 被拒绝 |
 | 售后凭证 | 门户订单详情 → 申请售后传图 | 后台售后列表图片正常（公开桶） |
 | 头像 | 管理端个人中心换头像 | 顶栏头像更新，桶内 `avatar/` 新增对象 |
 | 富文本配图 | 管理端政策/资讯正文插入图片 | 编辑器内正常显示，地址为公开桶直链 |

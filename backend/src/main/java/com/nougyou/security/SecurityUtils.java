@@ -19,8 +19,8 @@ public final class SecurityUtils {
     }
 
     /**
-     * 可选登录用户：公开接口（如短视频列表）允许游客访问，
-     * 登录后才需要拼装「是否已点赞 / 是否已关注」，因此不能用 currentUser() 直接抛错。
+     * 可选登录用户：公开只读接口允许游客访问，
+     * 登录后才需要拼装用户相关状态，因此不能用 currentUser() 直接抛错。
      */
     public static Long currentUserIdOrNull() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

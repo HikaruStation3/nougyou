@@ -11,7 +11,6 @@
           <router-link to="/" class="nav-link">首页</router-link>
           <router-link to="/projects" class="nav-link">农家乐项目</router-link>
           <router-link to="/products" class="nav-link">农产品商城</router-link>
-          <router-link to="/videos" class="nav-link">助农短视频</router-link>
           <router-link to="/news" class="nav-link">乡镇资讯</router-link>
           <router-link v-if="isFarmer" to="/merchant/workbench" class="nav-link"
             >商家工作台</router-link
@@ -68,9 +67,6 @@
                   >
                   <el-dropdown-item v-if="isFarmer" command="merchant-products"
                     >我的农产品</el-dropdown-item
-                  >
-                  <el-dropdown-item v-if="isFarmer" command="merchant-videos"
-                    >我的短视频</el-dropdown-item
                   >
                   <el-dropdown-item v-if="isFarmer" command="merchant-orders"
                     >商家订单</el-dropdown-item
@@ -192,7 +188,6 @@ const COMMAND_ROUTES = {
   "merchant-workbench": "/merchant/workbench",
   merchant: "/merchant/projects",
   "merchant-products": "/merchant/products",
-  "merchant-videos": "/merchant/videos",
   "merchant-orders": "/merchant/orders",
   "merchant-after-sales": "/merchant/after-sales",
   "merchant-entrusts": "/merchant/entrusts",

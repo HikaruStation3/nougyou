@@ -42,7 +42,7 @@ import FileAPI, { type FileBizType, type FileInfo } from "@/api/file";
 const props = defineProps({
   /**
    * 上传业务类型：指定后走 POST /files/upload，按业务分类落到 MinIO 对应目录；
-   * 不指定则沿用旧接口 POST /files（按 product / video 归档）。
+   * 不指定则沿用旧接口 POST /files（按 product 归档）。
    */
   bizType: {
     type: String as PropType<FileBizType>,

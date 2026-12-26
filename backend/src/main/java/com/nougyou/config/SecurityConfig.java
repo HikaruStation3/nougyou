@@ -83,7 +83,7 @@ public class SecurityConfig {
                                 "/api/v1/news/**",
                                 "/api/news",
                                 "/api/news/**",
-                                // 演示媒体与本地兜底存储：静态资源，供 <video> 直接访问
+                                // 演示素材与本地兜底存储：静态资源，可直接访问
                                 "/api/v1/media/**",
                                 "/api/v1/files/local/**",
                                 // 支付宝沙箱：notify 由支付宝服务器回调（不带 JWT），
@@ -92,22 +92,6 @@ public class SecurityConfig {
                                 "/api/pay/alipay/notify",
                                 "/api/v1/pay/alipay/config",
                                 "/api/pay/alipay/config"
-                        ).permitAll()
-                        // 短视频与商家主页的只读接口对游客开放；点赞、评论、关注仍走鉴权
-                        .requestMatchers(HttpMethod.GET,
-                                "/api/v1/videos",
-                                "/api/v1/videos/*",
-                                "/api/v1/videos/*/comments",
-                                "/api/videos",
-                                "/api/videos/*",
-                                "/api/videos/*/comments",
-                                "/api/v1/farmers/*",
-                                "/api/farmers/*"
-                        ).permitAll()
-                        // 播放量上报是游客也会触发的埋点，不能要求登录，否则 401 会把游客踢回登录页
-                        .requestMatchers(HttpMethod.POST,
-                                "/api/v1/videos/*/view",
-                                "/api/videos/*/view"
                         ).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .anyRequest().authenticated())

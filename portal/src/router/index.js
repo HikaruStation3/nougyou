@@ -181,20 +181,7 @@ const routes = [
         component: () => import("../views/MerchantProducts.vue"),
         meta: { title: "我的农产品", requiresAuth: true, requiresFarmer: true },
       },
-      {
-        path: "merchant/videos",
-        name: "merchant-videos",
-        component: () => import("../views/MerchantVideos.vue"),
-        meta: { title: "我的短视频", requiresAuth: true, requiresFarmer: true },
-      },
     ],
-  },
-  {
-    // 沉浸式播放页：不套 PortalLayout，整个视口交给短视频信息流
-    path: "/videos",
-    name: "videos",
-    component: () => import("../views/VideoFeed.vue"),
-    meta: { title: "助农短视频" },
   },
   {
     path: "/:pathMatch(.*)*",

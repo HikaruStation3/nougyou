@@ -11,7 +11,7 @@ const FileAPI = {
       url: "/api/v1/files/upload",
       method: "post",
       data: formData,
-      // 短视频可达 100MB，上传不设请求超时
+      // 上传过程不设请求超时，由进度回调展示状态
       timeout: 0,
       headers: { "Content-Type": "multipart/form-data" },
       onUploadProgress: (progressEvent) => {

@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
  * <p>
  * 双桶模型：
  * <ul>
- *   <li><b>公开桶</b>（{@code minio.bucket}）：商品图、头像、短视频、演示素材，匿名可读，返回固定直链；</li>
+ *   <li><b>公开桶</b>（{@code minio.bucket}）：商品图、头像、演示素材，匿名可读，返回固定直链；</li>
  *   <li><b>私有桶</b>（{@code minio.private-bucket}）：身份证、贫困证明等敏感材料，禁止匿名访问。
  *       上传后业务表只保存 {@code /api/v1/files/secure/...} 引用，读取时由服务端下发短期签名地址。</li>
  * </ul>
@@ -58,8 +58,7 @@ public class MinioFileService {
     private static final Map<String, String> CONTENT_TYPES = Map.of(
             "jpg", "image/jpeg",
             "jpeg", "image/jpeg",
-            "png", "image/png",
-            "mp4", "video/mp4");
+            "png", "image/png");
 
     private final MinioClient minioClient;
     private final MinioProperties properties;
@@ -90,15 +89,13 @@ public class MinioFileService {
 
     /**
      * 旧版上传接口（POST /api/v1/files）保留兼容：
-     * 视频按 mp4 归档到 video 目录，其余图片统一归档到 product 目录。
+     * 图片统一按商品图归档到 product 目录。
      */
     public FileInfo uploadLegacy(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new BusinessException("上传文件不能为空");
         }
-        String extension = extension(originalName(file)).toLowerCase();
-        FileBizType bizType = "mp4".equals(extension) ? FileBizType.VIDEO : FileBizType.PRODUCT;
-        StoredFile stored = store(file, bizType);
+        StoredFile stored = store(file, FileBizType.PRODUCT);
         return new FileInfo(stored.originalName(), stored.url(), stored.objectName());
     }
 

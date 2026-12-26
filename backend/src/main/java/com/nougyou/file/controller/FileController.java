@@ -20,7 +20,7 @@ public class FileController {
     private final MinioFileService fileService;
 
     /**
-     * 上传文件（API-113）：身份证、贫困证明、商品图、头像、短视频统一走此接口。
+     * 上传文件（API-113）：身份证、贫困证明、商品图、头像、资讯封面统一走此接口。
      * bizType 决定存储目录与校验规则。
      */
     @PostMapping("/upload")
@@ -31,7 +31,7 @@ public class FileController {
     }
 
     /**
-     * 旧版上传入口，保留兼容历史页面与短视频上传；新代码请使用 POST /files/upload。
+     * 旧版上传入口，保留兼容历史页面；新代码请使用 POST /files/upload。
      */
     @PostMapping
     @PreAuthorize("hasAuthority('file:upload')")

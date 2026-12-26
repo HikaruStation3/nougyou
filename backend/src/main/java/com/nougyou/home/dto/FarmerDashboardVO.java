@@ -34,10 +34,6 @@ public class FarmerDashboardVO {
     private BigDecimal monthAmount;
     /** 待处理售后数 */
     private Integer afterSalePending;
-    /** 审核中的视频数 */
-    private Integer videoAuditPending;
-    /** 被驳回的视频数 */
-    private Integer videoRejected;
     /** 参与中的委托关系数（含委托出去与代别人卖） */
     private Integer entrustCount;
     /** 库存预警清单，最多 5 条 */

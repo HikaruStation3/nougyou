@@ -3,7 +3,7 @@
  */
 
 /** 业务类型：决定存储目录与校验规则（API-113） */
-export type FileBizType = "idcard" | "proof" | "product" | "video" | "avatar" | "news";
+export type FileBizType = "idcard" | "proof" | "product" | "avatar" | "news";
 
 /** 文件信息 */
 export interface FileInfo {

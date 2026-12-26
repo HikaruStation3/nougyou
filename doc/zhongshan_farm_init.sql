@@ -5,7 +5,7 @@
              （功能需求 FR-001 ~ FR-039 / 非功能需求 NFR-008 RBAC）
    技术栈  ：Java + SpringBoot + MyBatis-Plus + MySQL 8.0
    字符集  ：utf8mb4 / InnoDB
-   内容    ：35 张业务表 + 1 个统计视图（**仅结构**）
+   内容    ：31 张业务表 + 1 个统计视图（**仅结构**）
              演示数据见同目录 backup_data.sql，两者配合使用
    执行方式：Navicat 中打开本文件直接运行，或
              mysql -u root -p --default-character-set=utf8mb4 < zhongshan_farm_init.sql
@@ -21,8 +21,6 @@
      六、订单交易    orders / order_item                       FR-007/018
      七、售后服务    after_sale                                FR-008/019
      八、沟通咨询    service_session / service_message         FR-009/010/032
-     九、短视频      video / video_like / video_comment
-                     / video_follow                            FR-011/012/020/021/035
      十、委托销售    entrust_sale / entrust_settlement         FR-022/023/024/025
                      + 视图 v_entrust_sale_stat
      十一、AI助手    ai_chat_session / ai_chat_message
@@ -403,73 +401,6 @@ CREATE TABLE IF NOT EXISTS `service_message` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会话消息表';
 
 /* =================================================================
-   九、短视频（FR-011 观看 / FR-012 互动 / FR-020 发布 / FR-021、FR-035 审核）
-   ================================================================= */
-
-DROP TABLE IF EXISTS `video`;
-CREATE TABLE IF NOT EXISTS `video` (
-  `id`            BIGINT       NOT NULL AUTO_INCREMENT COMMENT '视频ID',
-  `farmer_id`     BIGINT       NOT NULL                COMMENT '发布农户商家ID',
-  `title`         VARCHAR(150) NOT NULL                COMMENT '视频标题',
-  `cover`         VARCHAR(255)          DEFAULT NULL   COMMENT '封面图',
-  `video_url`     VARCHAR(255) NOT NULL                COMMENT '视频地址',
-  `duration`      INT          NOT NULL DEFAULT 0      COMMENT '时长（秒）',
-  `description`   VARCHAR(500)          DEFAULT NULL   COMMENT '简介',
-  `audit_status`  TINYINT      NOT NULL DEFAULT 0      COMMENT '审核状态 0待审核 1通过 2驳回（FR-021/035）',
-  `audit_user_id` BIGINT                DEFAULT NULL   COMMENT '审核管理员ID',
-  `audit_time`    DATETIME              DEFAULT NULL   COMMENT '审核时间',
-  `audit_remark`  VARCHAR(255)          DEFAULT NULL   COMMENT '审核意见',
-  `like_count`    INT          NOT NULL DEFAULT 0      COMMENT '点赞数',
-  `comment_count` INT          NOT NULL DEFAULT 0      COMMENT '评论数',
-  `view_count`    INT          NOT NULL DEFAULT 0      COMMENT '播放量',
-  `publish_time`  DATETIME              DEFAULT NULL   COMMENT '审核通过后的展示时间',
-  `status`        TINYINT      NOT NULL DEFAULT 1      COMMENT '1正常 0已下架',
-  `create_time`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `update_time`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `deleted`       TINYINT      NOT NULL DEFAULT 0      COMMENT '逻辑删除',
-  PRIMARY KEY (`id`),
-  KEY `idx_farmer` (`farmer_id`),
-  KEY `idx_audit` (`audit_status`),
-  KEY `idx_publish` (`status`,`publish_time`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='短视频表';
-
-DROP TABLE IF EXISTS `video_like`;
-CREATE TABLE IF NOT EXISTS `video_like` (
-  `id`          BIGINT   NOT NULL AUTO_INCREMENT,
-  `video_id`    BIGINT   NOT NULL COMMENT '视频ID',
-  `user_id`     BIGINT   NOT NULL COMMENT '点赞用户ID',
-  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_video_user` (`video_id`,`user_id`),
-  KEY `idx_user` (`user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='短视频点赞表';
-
-DROP TABLE IF EXISTS `video_comment`;
-CREATE TABLE IF NOT EXISTS `video_comment` (
-  `id`          BIGINT       NOT NULL AUTO_INCREMENT,
-  `video_id`    BIGINT       NOT NULL                COMMENT '视频ID',
-  `user_id`     BIGINT       NOT NULL                COMMENT '评论用户ID',
-  `parent_id`   BIGINT       NOT NULL DEFAULT 0      COMMENT '父评论ID，0为一级评论',
-  `content`     VARCHAR(500) NOT NULL                COMMENT '评论内容',
-  `like_count`  INT          NOT NULL DEFAULT 0      COMMENT '评论点赞数',
-  `status`      TINYINT      NOT NULL DEFAULT 1      COMMENT '1正常 0已删除',
-  `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_video` (`video_id`,`status`,`create_time`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='短视频评论表';
-
-DROP TABLE IF EXISTS `video_follow`;
-CREATE TABLE IF NOT EXISTS `video_follow` (
-  `id`          BIGINT   NOT NULL AUTO_INCREMENT,
-  `user_id`     BIGINT   NOT NULL COMMENT '关注人（买家）用户ID',
-  `farmer_id`   BIGINT   NOT NULL COMMENT '被关注农户商家ID',
-  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_user_farmer` (`user_id`,`farmer_id`),
-  KEY `idx_farmer` (`farmer_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='关注农户商家表（FR-012）';
-
-/* =================================================================
    十、委托销售（FR-022 关系建立 / FR-023 分成 / FR-024、FR-025 数据双向）
    ================================================================= */
 
@@ -811,7 +742,7 @@ CREATE TABLE IF NOT EXISTS `entrust_settle_config` (
    -----------------------------------------------------------------
    数据规模：角色 3 / 用户 10 / 权限 37 / 入驻申请 5 / 政策 6
              资讯 6 / 农家乐 5 / 商品 10 / 订单 9 / 售后 4
-             客服会话 4+8 / 短视频 6 / 委托关系 3 / AI 会话 4+12
+             客服会话 4+8 / 委托关系 3 / AI 会话 4+12
              合计 245 行模拟数据
    登录账号：buyer01~04、farmer01~03、admin01~02，密码均为 123456
    ================================================================= */
